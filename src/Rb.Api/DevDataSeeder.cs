@@ -56,19 +56,26 @@ public static class DevDataSeeder
         };
 
         var blocks = new List<ContentBlock>();
-        int blockOrder = 0;
-        void Bullet(string key, string text, ContentOwnerType ownerType, Guid? ownerId)
-            => blocks.Add(new ContentBlock
+        var links = new List<BlockLink>();
+        int blockOrder = 0, linkOrder = 0;
+        // A bullet = a pool block + a link attaching it to an owner.
+        void Bullet(string key, string text, ContentOwnerType ownerType, Guid ownerId)
+        {
+            blocks.Add(new ContentBlock
             {
-                Id = Id(key), UserId = uid, Type = ContentBlockType.Bullet, Text = text,
-                OwnerType = ownerType, OwnerId = ownerId, SortOrder = blockOrder++,
+                Id = Id("block:" + key), UserId = uid, Type = ContentBlockType.Bullet, Text = text, SortOrder = blockOrder++,
             });
+            links.Add(new BlockLink
+            {
+                Id = Id("link:" + key), UserId = uid, BlockId = Id("block:" + key),
+                OwnerType = ownerType, OwnerId = ownerId, SortOrder = linkOrder++,
+            });
+        }
 
-        // ---- Summary (standalone block) ----
+        // ---- Summary (standalone pool block, no link) ----
         blocks.Add(new ContentBlock
         {
-            Id = Id("block:summary"), UserId = uid, Type = ContentBlockType.Summary,
-            OwnerType = ContentOwnerType.Standalone, SortOrder = blockOrder++,
+            Id = Id("block:summary"), UserId = uid, Type = ContentBlockType.Summary, SortOrder = blockOrder++,
             Text = "Mechanical engineer turned software developer with a passion for optimizing work " +
                    "processes through automation. Founder of Bas Automation Services, building Autodesk " +
                    "Inventor add-ins, full-stack web apps and 3D configurators. I work end-to-end, " +
@@ -201,6 +208,7 @@ public static class DevDataSeeder
         await UpsertAll(db, db.Education, education, ct);
         await UpsertAll(db, db.Skills, skills, ct);
         await UpsertAll(db, db.ContentBlocks, blocks, ct);
+        await UpsertAll(db, db.BlockLinks, links, ct);
 
         // Drop pre-refactor artifact profiles (no label) on the demo account.
         var strays = await db.Profiles.IgnoreQueryFilters()
@@ -230,7 +238,9 @@ public static class DevDataSeeder
             AddItems(projects, ResumeItemType.Project, p => p.Id, p => p.SortOrder);
             AddItems(education, ResumeItemType.Education, e => e.Id, e => e.SortOrder);
             AddItems(skills, ResumeItemType.Skill, s => s.Id, s => s.SortOrder);
-            AddItems(blocks, ResumeItemType.Block, b => b.Id, b => b.SortOrder);
+            AddItems(links, ResumeItemType.BulletLink, l => l.Id, l => l.SortOrder);
+            AddItems(blocks.Where(b => b.Type == ContentBlockType.Summary).ToList(),
+                ResumeItemType.Summary, b => b.Id, b => b.SortOrder);
             db.ResumeVariants.Add(variant);
         }
 

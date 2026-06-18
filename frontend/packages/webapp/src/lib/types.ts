@@ -49,10 +49,18 @@ export interface ContentBlock {
   id: string
   type: string
   text: string
-  ownerType: string
-  ownerId?: string | null
   sortOrder: number
   tags: Tag[]
+}
+
+export interface BlockLink {
+  id: string
+  blockId: string
+  text: string
+  type: string
+  ownerType: string
+  ownerId: string
+  sortOrder: number
 }
 
 export interface Profile {

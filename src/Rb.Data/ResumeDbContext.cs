@@ -12,6 +12,7 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
     public DbSet<Education> Education => Set<Education>();
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<ContentBlock> ContentBlocks => Set<ContentBlock>();
+    public DbSet<BlockLink> BlockLinks => Set<BlockLink>();
     public DbSet<Tag> Tags => Set<Tag>();
     public DbSet<ResumeVariant> ResumeVariants => Set<ResumeVariant>();
     public DbSet<ResumeVariantItem> ResumeVariantItems => Set<ResumeVariantItem>();
@@ -36,16 +37,25 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
         ConfigureOwned<Skill>(b);
         ConfigureOwned<Tag>(b);
         ConfigureOwned<ContentBlock>(b);
+        ConfigureOwned<BlockLink>(b);
 
         b.Entity<ContentBlock>(e =>
         {
             e.Property(x => x.Type).HasConversion<string>().HasMaxLength(32);
-            e.Property(x => x.OwnerType).HasConversion<string>().HasMaxLength(32);
             e.Property(x => x.Text).IsRequired();
-            e.HasIndex(x => new { x.UserId, x.OwnerType, x.OwnerId });
             e.HasMany(x => x.Tags)
              .WithMany(t => t.Blocks)
              .UsingEntity(j => j.ToTable("ContentBlockTags"));
+        });
+
+        b.Entity<BlockLink>(e =>
+        {
+            e.Property(x => x.OwnerType).HasConversion<string>().HasMaxLength(32);
+            e.HasIndex(x => new { x.UserId, x.OwnerType, x.OwnerId });
+            e.HasOne(x => x.Block)
+             .WithMany(blk => blk.Links)
+             .HasForeignKey(x => x.BlockId)
+             .OnDelete(DeleteBehavior.Cascade);
         });
 
         ConfigureOwned<ResumeVariant>(b);

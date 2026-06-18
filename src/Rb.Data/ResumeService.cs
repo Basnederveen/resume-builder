@@ -43,6 +43,7 @@ public sealed class ResumeService(ResumeDbContext db) : IResumeService
         var education = await db.Education.Where(e => e.UserId == userId).ToListAsync(ct);
         var skills = await db.Skills.Where(e => e.UserId == userId).ToListAsync(ct);
         var blocks = await db.ContentBlocks.Where(e => e.UserId == userId).ToListAsync(ct);
-        return ResumeResolver.Resolve(variant, profile, experiences, projects, education, skills, blocks);
+        var links = await db.BlockLinks.Where(e => e.UserId == userId).ToListAsync(ct);
+        return ResumeResolver.Resolve(variant, profile, experiences, projects, education, skills, blocks, links);
     }
 }

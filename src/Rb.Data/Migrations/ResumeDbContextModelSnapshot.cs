@@ -37,6 +37,49 @@ namespace Rb.Data.Migrations
                     b.ToTable("ContentBlockTags", (string)null);
                 });
 
+            modelBuilder.Entity("Rb.Core.Entities.BlockLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BlockId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OwnerType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BlockId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "OwnerType", "OwnerId");
+
+                    b.ToTable("BlockLinks");
+                });
+
             modelBuilder.Entity("Rb.Core.Entities.ContentBlock", b =>
                 {
                     b.Property<Guid>("Id")
@@ -48,14 +91,6 @@ namespace Rb.Data.Migrations
 
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid?>("OwnerId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("OwnerType")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
@@ -78,8 +113,6 @@ namespace Rb.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("UserId");
-
-                    b.HasIndex("UserId", "OwnerType", "OwnerId");
 
                     b.ToTable("ContentBlocks");
                 });
@@ -516,6 +549,17 @@ namespace Rb.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Rb.Core.Entities.BlockLink", b =>
+                {
+                    b.HasOne("Rb.Core.Entities.ContentBlock", "Block")
+                        .WithMany("Links")
+                        .HasForeignKey("BlockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Block");
+                });
+
             modelBuilder.Entity("Rb.Core.Entities.ResumeVariantItem", b =>
                 {
                     b.HasOne("Rb.Core.Entities.ResumeVariant", "Variant")
@@ -525,6 +569,11 @@ namespace Rb.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Variant");
+                });
+
+            modelBuilder.Entity("Rb.Core.Entities.ContentBlock", b =>
+                {
+                    b.Navigation("Links");
                 });
 
             modelBuilder.Entity("Rb.Core.Entities.ResumeVariant", b =>

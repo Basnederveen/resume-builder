@@ -26,11 +26,14 @@ public record SkillInput(string Name, string? Category, string? Level);
 public record TagDto(Guid Id, string Name, int SortOrder);
 public record TagInput(string Name);
 
-// ----- ContentBlock -----
-public record ContentBlockDto(Guid Id, string Type, string Text, string OwnerType,
-    Guid? OwnerId, int SortOrder, IReadOnlyList<TagDto> Tags);
-public record ContentBlockInput(string Type, string Text, string OwnerType,
-    Guid? OwnerId, IReadOnlyList<Guid>? TagIds);
+// ----- ContentBlock (shared pool; no owner) -----
+public record ContentBlockDto(Guid Id, string Type, string Text, int SortOrder, IReadOnlyList<TagDto> Tags);
+public record ContentBlockInput(string Type, string Text, IReadOnlyList<Guid>? TagIds);
+
+// ----- BlockLink (attaches a block to an experience/project; many per block = reuse) -----
+public record BlockLinkDto(Guid Id, Guid BlockId, string Text, string Type, string OwnerType, Guid OwnerId, int SortOrder);
+public record LinkAuthorInput(string OwnerType, Guid OwnerId, string Text, string? Type);
+public record LinkAttachInput(string OwnerType, Guid OwnerId, Guid BlockId);
 
 // ----- Reorder -----
 public record ReorderRequest(IReadOnlyList<Guid> OrderedIds);

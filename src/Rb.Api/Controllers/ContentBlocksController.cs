@@ -8,6 +8,8 @@ using Rb.Data;
 
 namespace Rb.Api.Controllers;
 
+/// The shared bullet/summary pool. Blocks have no owner; they're attached to experiences/projects
+/// via BlockLink (see LinksController), so one block can be reused in many sections.
 [Authorize]
 [ApiController]
 [Route("api/v1/library/blocks")]
@@ -17,16 +19,11 @@ public sealed class ContentBlocksController(ResumeDbContext db, ICurrentUser me)
         db.ContentBlocks.Include(b => b.Tags).Where(b => b.UserId == me.UserId);
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<ContentBlockDto>>> List(
-        [FromQuery] string? ownerType, [FromQuery] Guid? ownerId)
+    public async Task<ActionResult<IReadOnlyList<ContentBlockDto>>> List([FromQuery] string? type)
     {
         var q = Owned;
-        if (!string.IsNullOrWhiteSpace(ownerType) &&
-            Enum.TryParse<ContentOwnerType>(ownerType, true, out var ot))
-        {
-            q = q.Where(b => b.OwnerType == ot);
-            if (ownerId.HasValue) q = q.Where(b => b.OwnerId == ownerId);
-        }
+        if (!string.IsNullOrWhiteSpace(type) && Enum.TryParse<ContentBlockType>(type, true, out var t))
+            q = q.Where(b => b.Type == t);
         var items = await q.OrderBy(b => b.SortOrder).ThenBy(b => b.CreatedAt).ToListAsync();
         return Ok(items.Select(ToDto).ToList());
     }
@@ -66,23 +63,9 @@ public sealed class ContentBlocksController(ResumeDbContext db, ICurrentUser me)
         return NoContent();
     }
 
-    [HttpPut("order")]
-    public async Task<IActionResult> Reorder(ReorderRequest req)
-    {
-        var items = await db.ContentBlocks
-            .Where(b => b.UserId == me.UserId && req.OrderedIds.Contains(b.Id)).ToListAsync();
-        var index = req.OrderedIds.Select((g, i) => (g, i)).ToDictionary(t => t.g, t => t.i);
-        foreach (var it in items)
-            if (index.TryGetValue(it.Id, out var idx)) it.SortOrder = idx;
-        await db.SaveChangesAsync();
-        return NoContent();
-    }
-
     private static void Apply(ContentBlockInput i, ContentBlock e)
     {
         e.Type = Enum.TryParse<ContentBlockType>(i.Type, true, out var t) ? t : ContentBlockType.Bullet;
-        e.OwnerType = Enum.TryParse<ContentOwnerType>(i.OwnerType, true, out var ot) ? ot : ContentOwnerType.Standalone;
-        e.OwnerId = i.OwnerId;
         e.Text = i.Text.Trim();
     }
 
@@ -95,6 +78,6 @@ public sealed class ContentBlocksController(ResumeDbContext db, ICurrentUser me)
     }
 
     private static ContentBlockDto ToDto(ContentBlock e) => new(
-        e.Id, e.Type.ToString(), e.Text, e.OwnerType.ToString(), e.OwnerId, e.SortOrder,
+        e.Id, e.Type.ToString(), e.Text, e.SortOrder,
         e.Tags.Select(t => new TagDto(t.Id, t.Name, t.SortOrder)).ToList());
 }

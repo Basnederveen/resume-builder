@@ -1,7 +1,9 @@
 namespace Rb.Core.Entities;
 
 /// The kind of library item a variant line points back to (traceability).
-public enum ResumeItemType { Experience, Project, Education, Skill, Block }
+/// BulletLink -> a BlockLink (a bullet attached to an experience/project).
+/// Summary    -> a standalone ContentBlock used at the top of the resume.
+public enum ResumeItemType { Experience, Project, Education, Skill, BulletLink, Summary }
 
 public class ResumeVariant : OwnedEntity
 {

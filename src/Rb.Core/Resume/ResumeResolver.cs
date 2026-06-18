@@ -5,6 +5,7 @@ namespace Rb.Core.Resume;
 
 /// Pure function: turns a variant + the user's library into a structured resume.
 /// Used by BOTH preview and PDF so they never diverge. Never mutates source content.
+/// Bullets are attached to owners via BlockLink (a bullet can be reused across sections).
 public static class ResumeResolver
 {
     public static ResolvedResume Resolve(
@@ -14,27 +15,27 @@ public static class ResumeResolver
         IReadOnlyList<Project> projects,
         IReadOnlyList<Education> education,
         IReadOnlyList<Skill> skills,
-        IReadOnlyList<ContentBlock> blocks)
+        IReadOnlyList<ContentBlock> blocks,
+        IReadOnlyList<BlockLink> links)
     {
         var items = variant.Items.ToDictionary(i => (i.ItemType, i.ItemId));
+        var blocksById = blocks.ToDictionary(b => b.Id);
 
         ResumeVariantItem? Item(ResumeItemType t, Guid id) => items.GetValueOrDefault((t, id));
         bool Included(ResumeItemType t, Guid id) => Item(t, id)?.IsIncluded ?? false;
         int Order(ResumeItemType t, Guid id) => Item(t, id)?.SortOrder ?? int.MaxValue;
-        string BlockText(ContentBlock b) => Item(ResumeItemType.Block, b.Id)?.OverrideText is { } o && o.Length > 0
-            ? o : b.Text;
+        string BlockText(Guid blockId) => blocksById.GetValueOrDefault(blockId)?.Text ?? string.Empty;
 
-        IReadOnlyList<string> BulletsFor(ContentOwnerType ownerType, Guid ownerId) => blocks
-            .Where(b => b.OwnerType == ownerType && b.OwnerId == ownerId
-                        && b.Type == ContentBlockType.Bullet && Included(ResumeItemType.Block, b.Id))
-            .OrderBy(b => Order(ResumeItemType.Block, b.Id))
-            .Select(BlockText)
+        IReadOnlyList<string> BulletsFor(ContentOwnerType ownerType, Guid ownerId) => links
+            .Where(l => l.OwnerType == ownerType && l.OwnerId == ownerId && Included(ResumeItemType.BulletLink, l.Id))
+            .OrderBy(l => Order(ResumeItemType.BulletLink, l.Id))
+            .Select(l => Item(ResumeItemType.BulletLink, l.Id)?.OverrideText is { Length: > 0 } o ? o : BlockText(l.BlockId))
             .ToList();
 
-        var summary = blocks
-            .Where(b => b.Type == ContentBlockType.Summary && Included(ResumeItemType.Block, b.Id))
-            .OrderBy(b => Order(ResumeItemType.Block, b.Id))
-            .Select(BlockText)
+        var summary = variant.Items
+            .Where(i => i.ItemType == ResumeItemType.Summary && i.IsIncluded)
+            .OrderBy(i => i.SortOrder)
+            .Select(i => i.OverrideText is { Length: > 0 } o ? o : BlockText(i.ItemId))
             .FirstOrDefault();
 
         var resolvedExp = experiences

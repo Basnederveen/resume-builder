@@ -48,11 +48,21 @@ public class Tag : OwnedEntity
     public List<ContentBlock> Blocks { get; set; } = new();
 }
 
+/// A reusable piece of content (bullet, summary, ...). Bullets are attached to one or more
+/// experiences/projects via BlockLink, so the same bullet can be reused in multiple sections.
 public class ContentBlock : OwnedEntity
 {
     public ContentBlockType Type { get; set; } = ContentBlockType.Bullet;
     public string Text { get; set; } = string.Empty;
-    public ContentOwnerType OwnerType { get; set; } = ContentOwnerType.Standalone;
-    public Guid? OwnerId { get; set; }
     public List<Tag> Tags { get; set; } = new();
+    public List<BlockLink> Links { get; set; } = new();
+}
+
+/// Attaches a ContentBlock to an owner (Experience/Project). Many links per block = reuse.
+public class BlockLink : OwnedEntity
+{
+    public Guid BlockId { get; set; }
+    public ContentBlock? Block { get; set; }
+    public ContentOwnerType OwnerType { get; set; } = ContentOwnerType.Experience;
+    public Guid OwnerId { get; set; }
 }

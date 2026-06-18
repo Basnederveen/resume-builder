@@ -61,9 +61,9 @@ export default function VariantWorkspace() {
   const items = detailQ.data.items
 
   const byType = (t: string) => items.filter((i) => i.itemType === t)
-  const blocks = byType('Block')
-  const summaryItems = blocks.filter((b) => b.ownerType === 'Standalone')
-  const bulletsFor = (ownerId: string) => blocks.filter((b) => b.ownerId === ownerId)
+  const summaryItems = byType('Summary')
+  const bullets = byType('BulletLink')
+  const bulletsFor = (ownerId: string) => bullets.filter((b) => b.ownerId === ownerId)
 
   function openOverride(item: VariantItemView) {
     setEditItem(item)

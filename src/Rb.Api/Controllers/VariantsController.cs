@@ -51,7 +51,9 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
         var v = await Owned.Include(x => x.Items).FirstOrDefaultAsync(x => x.Id == id);
         if (v is null) return NotFound();
 
-        var (expLabel, projLabel, eduLabel, skillLabel, _) = await LoadLabelMaps();
+        var (expLabel, projLabel, eduLabel, skillLabel) = await LoadLabelMaps();
+        var linksById = await db.BlockLinks.Include(l => l.Block).Where(l => l.UserId == me.UserId)
+            .ToDictionaryAsync(l => l.Id);
         var blocksById = await db.ContentBlocks.Where(b => b.UserId == me.UserId)
             .ToDictionaryAsync(b => b.Id);
 
@@ -61,7 +63,8 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
             ResumeItemType.Project => projLabel.GetValueOrDefault(it.ItemId, "(deleted project)"),
             ResumeItemType.Education => eduLabel.GetValueOrDefault(it.ItemId, "(deleted education)"),
             ResumeItemType.Skill => skillLabel.GetValueOrDefault(it.ItemId, "(deleted skill)"),
-            ResumeItemType.Block => Truncate(blocksById.TryGetValue(it.ItemId, out var b) ? b.Text : "(deleted block)"),
+            ResumeItemType.BulletLink => Truncate(linksById.TryGetValue(it.ItemId, out var l) ? l.Block?.Text ?? "" : "(detached)"),
+            ResumeItemType.Summary => Truncate(blocksById.TryGetValue(it.ItemId, out var b) ? b.Text : "(deleted)"),
             _ => "(unknown)",
         };
 
@@ -69,10 +72,21 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
             .OrderBy(i => i.ItemType).ThenBy(i => i.SortOrder)
             .Select(i =>
             {
-                ContentBlock? block = i.ItemType == ResumeItemType.Block && blocksById.TryGetValue(i.ItemId, out var b) ? b : null;
+                string? sourceText = null, ownerType = null;
+                Guid? ownerId = null;
+                if (i.ItemType == ResumeItemType.BulletLink && linksById.TryGetValue(i.ItemId, out var l))
+                {
+                    sourceText = l.Block?.Text;
+                    ownerType = l.OwnerType.ToString();
+                    ownerId = l.OwnerId;
+                }
+                else if (i.ItemType == ResumeItemType.Summary && blocksById.TryGetValue(i.ItemId, out var b))
+                {
+                    sourceText = b.Text;
+                    ownerType = "Standalone";
+                }
                 return new VariantItemView(i.Id, i.ItemType.ToString(), i.ItemId, i.IsIncluded,
-                    i.SortOrder, i.OverrideText, block?.Text, Label(i),
-                    block?.OwnerType.ToString(), block?.OwnerId);
+                    i.SortOrder, i.OverrideText, sourceText, Label(i), ownerType, ownerId);
             })
             .ToList();
 
@@ -149,13 +163,15 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
             Add(ResumeItemType.Education, ed.Id, ed.SortOrder);
         foreach (var s in await db.Skills.Where(x => x.UserId == me.UserId).ToListAsync())
             Add(ResumeItemType.Skill, s.Id, s.SortOrder);
-        foreach (var b in await db.ContentBlocks.Where(x => x.UserId == me.UserId).ToListAsync())
-            Add(ResumeItemType.Block, b.Id, b.SortOrder);
+        foreach (var l in await db.BlockLinks.Where(x => x.UserId == me.UserId).ToListAsync())
+            Add(ResumeItemType.BulletLink, l.Id, l.SortOrder);
+        foreach (var b in await db.ContentBlocks.Where(x => x.UserId == me.UserId && x.Type == ContentBlockType.Summary).ToListAsync())
+            Add(ResumeItemType.Summary, b.Id, b.SortOrder);
         return items;
     }
 
     private async Task<(Dictionary<Guid, string> exp, Dictionary<Guid, string> proj,
-        Dictionary<Guid, string> edu, Dictionary<Guid, string> skill, Dictionary<Guid, string> block)> LoadLabelMaps()
+        Dictionary<Guid, string> edu, Dictionary<Guid, string> skill)> LoadLabelMaps()
     {
         var exp = await db.Experiences.Where(x => x.UserId == me.UserId)
             .ToDictionaryAsync(x => x.Id, x => $"{x.Role} · {x.Company}");
@@ -165,9 +181,7 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
             .ToDictionaryAsync(x => x.Id, x => x.School);
         var skill = await db.Skills.Where(x => x.UserId == me.UserId)
             .ToDictionaryAsync(x => x.Id, x => x.Name);
-        var block = await db.ContentBlocks.Where(x => x.UserId == me.UserId)
-            .ToDictionaryAsync(x => x.Id, x => x.Text);
-        return (exp, proj, edu, skill, block);
+        return (exp, proj, edu, skill);
     }
 
     private static string Truncate(string s) => s.Length <= 80 ? s : s[..77] + "…";

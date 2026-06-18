@@ -19,6 +19,18 @@ export function crud<T, TInput>(base: string): Crud<T, TInput> {
   }
 }
 
+import type { BlockLink } from './types'
+
+export const linksApi = {
+  list: (ownerType: string, ownerId: string) =>
+    api.get<BlockLink[]>(`/api/v1/library/links?ownerType=${ownerType}&ownerId=${ownerId}`),
+  author: (ownerType: string, ownerId: string, text: string, type = 'Bullet') =>
+    api.post<BlockLink>('/api/v1/library/links/author', { ownerType, ownerId, text, type }),
+  attach: (ownerType: string, ownerId: string, blockId: string) =>
+    api.post<BlockLink>('/api/v1/library/links/attach', { ownerType, ownerId, blockId }),
+  detach: (id: string) => api.del<void>(`/api/v1/library/links/${id}`),
+}
+
 export const profilesApi = crud('/api/v1/library/profiles')
 export const experiencesApi = crud('/api/v1/library/experiences')
 export const projectsApi = crud('/api/v1/library/projects')

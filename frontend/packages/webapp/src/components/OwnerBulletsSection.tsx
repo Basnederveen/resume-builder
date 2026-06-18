@@ -4,10 +4,9 @@ import {
   Accordion, AccordionDetails, AccordionSummary, Box, Button, Card, CardContent, Dialog,
   DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, TextField, Typography,
 } from '@mui/material'
-import { Add, Delete, Edit, ExpandMore } from '@mui/icons-material'
-import type { Crud } from '../lib/library'
-import { blocksApi } from '../lib/library'
-import type { ContentBlock } from '../lib/types'
+import { Add, Delete, Edit, ExpandMore, LinkOff } from '@mui/icons-material'
+import { blocksApi, linksApi, type Crud } from '../lib/library'
+import type { BlockLink, ContentBlock } from '../lib/types'
 import type { FieldDef } from './CrudSection'
 
 interface Props<T> {
@@ -24,34 +23,18 @@ export default function OwnerBulletsSection<T extends { id: string }>(props: Pro
   const { title, ownerType, queryKey, api, fields, primary, secondary } = props
   const qc = useQueryClient()
   const ownersQ = useQuery({ queryKey: [queryKey], queryFn: api.list })
-  const blocksQ = useQuery({ queryKey: ['blocks'], queryFn: () => blocksApi.list() as Promise<ContentBlock[]> })
 
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<T | null>(null)
   const [form, setForm] = useState<Record<string, unknown>>({})
-  const [drafts, setDrafts] = useState<Record<string, string>>({}) // ownerId -> new bullet text
 
   const invalidate = () => qc.invalidateQueries({ queryKey: [queryKey] })
-  const invalidateBlocks = () => qc.invalidateQueries({ queryKey: ['blocks'] })
-
   const saveOwner = useMutation({
     mutationFn: (vars: { id?: string; input: Record<string, unknown> }) =>
       vars.id ? api.update(vars.id, vars.input) : api.create(vars.input),
     onSuccess: () => { invalidate(); setOpen(false) },
   })
   const deleteOwner = useMutation({ mutationFn: (id: string) => api.remove(id), onSuccess: invalidate })
-
-  const addBullet = useMutation({
-    mutationFn: (vars: { ownerId: string; text: string }) =>
-      blocksApi.create({ type: 'Bullet', text: vars.text, ownerType, ownerId: vars.ownerId, tagIds: null }),
-    onSuccess: invalidateBlocks,
-  })
-  const updateBullet = useMutation({
-    mutationFn: (vars: { id: string; text: string; ownerId: string }) =>
-      blocksApi.update(vars.id, { type: 'Bullet', text: vars.text, ownerType, ownerId: vars.ownerId, tagIds: null }),
-    onSuccess: invalidateBlocks,
-  })
-  const deleteBullet = useMutation({ mutationFn: (id: string) => blocksApi.remove(id), onSuccess: invalidateBlocks })
 
   function openCreate() { setEditing(null); setForm({}); setOpen(true) }
   function openEdit(item: T) { setEditing(item); setForm(item as unknown as Record<string, unknown>); setOpen(true) }
@@ -63,8 +46,6 @@ export default function OwnerBulletsSection<T extends { id: string }>(props: Pro
   }
 
   const owners = ownersQ.data ?? []
-  const bulletsFor = (ownerId: string) =>
-    (blocksQ.data ?? []).filter((b) => b.ownerType === ownerType && b.ownerId === ownerId && b.type === 'Bullet')
 
   return (
     <Card variant="outlined">
@@ -93,37 +74,7 @@ export default function OwnerBulletsSection<T extends { id: string }>(props: Pro
               </IconButton>
             </AccordionSummary>
             <AccordionDetails>
-              <Typography variant="overline" color="text.secondary">Bullets</Typography>
-              <Stack spacing={1} mb={1}>
-                {bulletsFor(item.id).map((b) => (
-                  <Stack key={b.id} direction="row" spacing={1} alignItems="center">
-                    <TextField
-                      size="small" fullWidth defaultValue={b.text}
-                      onBlur={(e) => e.target.value !== b.text &&
-                        updateBullet.mutate({ id: b.id, text: e.target.value, ownerId: item.id })}
-                    />
-                    <IconButton size="small" onClick={() => deleteBullet.mutate(b.id)}><Delete fontSize="small" /></IconButton>
-                  </Stack>
-                ))}
-              </Stack>
-              <Stack direction="row" spacing={1}>
-                <TextField
-                  size="small" fullWidth placeholder="Add a bullet…"
-                  value={drafts[item.id] ?? ''}
-                  onChange={(e) => setDrafts((d) => ({ ...d, [item.id]: e.target.value }))}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && (drafts[item.id] ?? '').trim()) {
-                      addBullet.mutate({ ownerId: item.id, text: drafts[item.id].trim() })
-                      setDrafts((d) => ({ ...d, [item.id]: '' }))
-                    }
-                  }}
-                />
-                <Button variant="outlined" disabled={!(drafts[item.id] ?? '').trim()}
-                  onClick={() => {
-                    addBullet.mutate({ ownerId: item.id, text: drafts[item.id].trim() })
-                    setDrafts((d) => ({ ...d, [item.id]: '' }))
-                  }}>Add</Button>
-              </Stack>
+              <BulletsForOwner ownerType={ownerType} ownerId={item.id} />
             </AccordionDetails>
           </Accordion>
         ))}
@@ -156,5 +107,81 @@ export default function OwnerBulletsSection<T extends { id: string }>(props: Pro
         </form>
       </Dialog>
     </Card>
+  )
+}
+
+function BulletsForOwner({ ownerType, ownerId }: { ownerType: string; ownerId: string }) {
+  const qc = useQueryClient()
+  const linksQ = useQuery({ queryKey: ['links', ownerType, ownerId], queryFn: () => linksApi.list(ownerType, ownerId) })
+  const poolQ = useQuery({ queryKey: ['blocks'], queryFn: () => blocksApi.list() as Promise<ContentBlock[]> })
+
+  const [draft, setDraft] = useState('')
+  const [attachId, setAttachId] = useState('')
+
+  // Editing block text changes it everywhere it's reused, so refresh all link lists + the pool.
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ['links'] })
+    qc.invalidateQueries({ queryKey: ['blocks'] })
+  }
+
+  const author = useMutation({
+    mutationFn: (text: string) => linksApi.author(ownerType, ownerId, text),
+    onSuccess: () => { refresh(); setDraft('') },
+  })
+  const attach = useMutation({
+    mutationFn: (blockId: string) => linksApi.attach(ownerType, ownerId, blockId),
+    onSuccess: () => { refresh(); setAttachId('') },
+  })
+  const detach = useMutation({ mutationFn: (id: string) => linksApi.detach(id), onSuccess: refresh })
+  const editText = useMutation({
+    mutationFn: (vars: { blockId: string; text: string }) =>
+      blocksApi.update(vars.blockId, { type: 'Bullet', text: vars.text, tagIds: null }),
+    onSuccess: refresh,
+  })
+
+  const links = linksQ.data ?? []
+  const linkedBlockIds = new Set(links.map((l) => l.blockId))
+  const available = (poolQ.data ?? []).filter((b) => b.type === 'Bullet' && !linkedBlockIds.has(b.id))
+
+  return (
+    <Box>
+      <Typography variant="overline" color="text.secondary">Bullets</Typography>
+      <Stack spacing={1} mb={1.5}>
+        {links.map((l: BlockLink) => (
+          <Stack key={l.id} direction="row" spacing={1} alignItems="center">
+            <TextField
+              size="small" fullWidth defaultValue={l.text}
+              onBlur={(e) => e.target.value !== l.text && editText.mutate({ blockId: l.blockId, text: e.target.value })}
+            />
+            <IconButton size="small" title="Detach (keeps it in the pool)" onClick={() => detach.mutate(l.id)}>
+              <LinkOff fontSize="small" />
+            </IconButton>
+          </Stack>
+        ))}
+      </Stack>
+
+      <Stack direction="row" spacing={1} mb={1}>
+        <TextField
+          size="small" fullWidth placeholder="Write a new bullet…" value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && draft.trim()) author.mutate(draft.trim()) }}
+        />
+        <Button variant="outlined" disabled={!draft.trim()} onClick={() => author.mutate(draft.trim())}>Add</Button>
+      </Stack>
+
+      {available.length > 0 && (
+        <Stack direction="row" spacing={1}>
+          <TextField
+            size="small" select fullWidth label="Reuse an existing bullet"
+            value={attachId} onChange={(e) => setAttachId(e.target.value)}
+          >
+            {available.map((b) => (
+              <MenuItem key={b.id} value={b.id}>{b.text.length > 70 ? b.text.slice(0, 67) + '…' : b.text}</MenuItem>
+            ))}
+          </TextField>
+          <Button variant="outlined" disabled={!attachId} onClick={() => attach.mutate(attachId)}>Attach</Button>
+        </Stack>
+      )}
+    </Box>
   )
 }
