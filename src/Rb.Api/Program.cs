@@ -26,6 +26,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
 builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddScoped<Rb.Core.Resume.IResumeService, Rb.Data.ResumeService>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -84,6 +85,14 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
     app.UseCors(DevCorsPolicy);
+}
+
+// Apply migrations + seed system templates on startup (dev convenience; in prod the Migrator runs).
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ResumeDbContext>();
+    await db.Database.MigrateAsync();
+    await Rb.Data.DbSeeder.SeedAsync(db);
 }
 
 app.UseAuthentication();

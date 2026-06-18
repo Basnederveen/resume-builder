@@ -9,6 +9,7 @@ import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import Library from './pages/Library'
 import Variants from './pages/Variants'
+import VariantWorkspace from './pages/VariantWorkspace'
 
 export default function App() {
   const { initialized, loadMe } = useAuth()
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/library" element={<Library />} />
           <Route path="/variants" element={<Variants />} />
+          <Route path="/variants/:id" element={<VariantWorkspace />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

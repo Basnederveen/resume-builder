@@ -13,6 +13,9 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<ContentBlock> ContentBlocks => Set<ContentBlock>();
     public DbSet<Tag> Tags => Set<Tag>();
+    public DbSet<ResumeVariant> ResumeVariants => Set<ResumeVariant>();
+    public DbSet<ResumeVariantItem> ResumeVariantItems => Set<ResumeVariantItem>();
+    public DbSet<ResumeTemplate> Templates => Set<ResumeTemplate>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -51,6 +54,29 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
             e.HasMany(x => x.Tags)
              .WithMany(t => t.Blocks)
              .UsingEntity(j => j.ToTable("ContentBlockTags"));
+        });
+
+        ConfigureOwned<ResumeVariant>(b);
+        b.Entity<ResumeVariant>(e =>
+        {
+            e.HasMany(x => x.Items)
+             .WithOne(i => i.Variant!)
+             .HasForeignKey(i => i.VariantId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<ResumeVariantItem>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.ItemType).HasConversion<string>().HasMaxLength(32);
+            e.HasIndex(x => new { x.VariantId, x.ItemType });
+        });
+
+        b.Entity<ResumeTemplate>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Name).IsRequired().HasMaxLength(120);
+            e.HasIndex(x => x.UserId);
         });
 
         base.OnModelCreating(b);
