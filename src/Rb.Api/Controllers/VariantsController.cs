@@ -33,6 +33,8 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
             TargetRole = input.TargetRole,
             TargetCompany = input.TargetCompany,
             TemplateId = input.TemplateId,
+            ProfileId = input.ProfileId ?? await db.Profiles.Where(p => p.UserId == me.UserId)
+                .OrderBy(p => p.SortOrder).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(),
             ThemeJson = input.ThemeJson,
             OverrideHeadline = input.OverrideHeadline,
             SortOrder = (await Owned.MaxAsync(x => (int?)x.SortOrder) ?? -1) + 1,
@@ -49,7 +51,9 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
         var v = await Owned.Include(x => x.Items).FirstOrDefaultAsync(x => x.Id == id);
         if (v is null) return NotFound();
 
-        var (expLabel, projLabel, eduLabel, skillLabel, blockText) = await LoadLabelMaps();
+        var (expLabel, projLabel, eduLabel, skillLabel, _) = await LoadLabelMaps();
+        var blocksById = await db.ContentBlocks.Where(b => b.UserId == me.UserId)
+            .ToDictionaryAsync(b => b.Id);
 
         string Label(ResumeVariantItem it) => it.ItemType switch
         {
@@ -57,16 +61,19 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
             ResumeItemType.Project => projLabel.GetValueOrDefault(it.ItemId, "(deleted project)"),
             ResumeItemType.Education => eduLabel.GetValueOrDefault(it.ItemId, "(deleted education)"),
             ResumeItemType.Skill => skillLabel.GetValueOrDefault(it.ItemId, "(deleted skill)"),
-            ResumeItemType.Block => Truncate(blockText.GetValueOrDefault(it.ItemId, "(deleted block)")),
+            ResumeItemType.Block => Truncate(blocksById.TryGetValue(it.ItemId, out var b) ? b.Text : "(deleted block)"),
             _ => "(unknown)",
         };
 
         var views = v.Items
             .OrderBy(i => i.ItemType).ThenBy(i => i.SortOrder)
-            .Select(i => new VariantItemView(i.Id, i.ItemType.ToString(), i.ItemId, i.IsIncluded,
-                i.SortOrder, i.OverrideText,
-                i.ItemType == ResumeItemType.Block ? blockText.GetValueOrDefault(i.ItemId) : null,
-                Label(i)))
+            .Select(i =>
+            {
+                ContentBlock? block = i.ItemType == ResumeItemType.Block && blocksById.TryGetValue(i.ItemId, out var b) ? b : null;
+                return new VariantItemView(i.Id, i.ItemType.ToString(), i.ItemId, i.IsIncluded,
+                    i.SortOrder, i.OverrideText, block?.Text, Label(i),
+                    block?.OwnerType.ToString(), block?.OwnerId);
+            })
             .ToList();
 
         return Ok(new VariantDetailDto(ToDto(v), views));
@@ -81,6 +88,7 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
         v.TargetRole = input.TargetRole;
         v.TargetCompany = input.TargetCompany;
         v.TemplateId = input.TemplateId;
+        v.ProfileId = input.ProfileId;
         v.ThemeJson = input.ThemeJson;
         v.OverrideHeadline = input.OverrideHeadline;
         v.UpdatedAt = DateTime.UtcNow;
@@ -165,5 +173,5 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
     private static string Truncate(string s) => s.Length <= 80 ? s : s[..77] + "…";
 
     private static VariantDto ToDto(ResumeVariant v) => new(
-        v.Id, v.Name, v.TargetRole, v.TargetCompany, v.TemplateId, v.ThemeJson, v.OverrideHeadline, v.SortOrder);
+        v.Id, v.Name, v.TargetRole, v.TargetCompany, v.TemplateId, v.ProfileId, v.ThemeJson, v.OverrideHeadline, v.SortOrder);
 }

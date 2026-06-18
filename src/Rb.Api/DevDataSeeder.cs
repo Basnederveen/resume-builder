@@ -27,7 +27,7 @@ public static class DevDataSeeder
     public static async Task SeedAsync(ResumeDbContext db, IPasswordHasher hasher, CancellationToken ct = default)
     {
         // ---- User (upsert by email) ----
-        var user = await db.Users.Include(u => u.Profile).FirstOrDefaultAsync(u => u.Email == DemoEmail, ct);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == DemoEmail, ct);
         if (user is null)
         {
             user = new User { Id = Id("user"), Email = DemoEmail, PasswordHash = hasher.Hash(DemoPassword) };
@@ -35,16 +35,25 @@ public static class DevDataSeeder
         }
         var uid = user.Id;
 
-        // ---- Profile (upsert 1:1) ----
-        user.Profile ??= new Profile { UserId = uid };
-        user.Profile.FullName = "Bas Nederveen";
-        user.Profile.Headline = "Mechanical Engineer & CAD Automation Developer";
-        user.Profile.Email = "basnederveen@gmail.com";
-        user.Profile.Phone = "+31 6 36 30 30 27";
-        user.Profile.Location = "Rotterdam, NL";
-        user.Profile.Website = "https://basautomationservices.com";
-        user.Profile.LinkedInUrl = "https://www.linkedin.com/in/bas-nederveen936638b7";
-        user.Profile.DateOfBirth = new DateOnly(1993, 2, 20);
+        // ---- Profiles (now a library type; seed two so multi-profile is visible) ----
+        var profile = new Profile
+        {
+            Id = Id("profile:professional"), UserId = uid, Label = "Professional", SortOrder = 0,
+            FullName = "Bas Nederveen", Headline = "Mechanical Engineer & CAD Automation Developer",
+            Email = "basnederveen@gmail.com", Phone = "+31 6 36 30 30 27", Location = "Rotterdam, NL",
+            Website = "https://basautomationservices.com",
+            LinkedInUrl = "https://www.linkedin.com/in/bas-nederveen936638b7",
+            DateOfBirth = new DateOnly(1993, 2, 20),
+        };
+        var profileFreelance = new Profile
+        {
+            Id = Id("profile:freelance"), UserId = uid, Label = "Freelance", SortOrder = 1,
+            FullName = "Bas Nederveen", Headline = "Freelance CAD Automation Developer & Inventor Add-in Specialist",
+            Email = "basnederveen@gmail.com", Phone = "+31 6 36 30 30 27", Location = "Rotterdam, NL",
+            Website = "https://basautomationservices.com",
+            LinkedInUrl = "https://www.linkedin.com/in/bas-nederveen936638b7",
+            DateOfBirth = new DateOnly(1993, 2, 20),
+        };
 
         var blocks = new List<ContentBlock>();
         int blockOrder = 0;
@@ -185,6 +194,7 @@ public static class DevDataSeeder
             new() { Id = Id("tag:web"), UserId = uid, Name = "web", SortOrder = 2 },
         };
 
+        await UpsertAll(db, db.Profiles, new List<Profile> { profile, profileFreelance }, ct);
         await UpsertAll(db, db.Tags, tags, ct);
         await UpsertAll(db, db.Experiences, experiences, ct);
         await UpsertAll(db, db.Projects, projects, ct);
@@ -192,14 +202,24 @@ public static class DevDataSeeder
         await UpsertAll(db, db.Skills, skills, ct);
         await UpsertAll(db, db.ContentBlocks, blocks, ct);
 
+        // Drop pre-refactor artifact profiles (no label) on the demo account.
+        var strays = await db.Profiles.IgnoreQueryFilters()
+            .Where(p => p.UserId == uid && p.Label == "").ToListAsync(ct);
+        db.Profiles.RemoveRange(strays);
+
         // ---- Starter "Master CV" variant: created once (insert-if-missing) so user toggles survive reseeds.
         var variantId = Id("variant:master");
-        if (!await db.ResumeVariants.IgnoreQueryFilters().AnyAsync(v => v.Id == variantId, ct))
+        var existingVariant = await db.ResumeVariants.IgnoreQueryFilters().FirstOrDefaultAsync(v => v.Id == variantId, ct);
+        if (existingVariant is not null)
+        {
+            existingVariant.ProfileId ??= profile.Id;   // backfill profile on older seeded variants
+        }
+        else
         {
             var variant = new ResumeVariant
             {
                 Id = variantId, UserId = uid, Name = "Master CV", TargetRole = "CAD Automation Developer",
-                TemplateId = SystemTemplates.DefaultId, SortOrder = 0,
+                TemplateId = SystemTemplates.DefaultId, ProfileId = profile.Id, SortOrder = 0,
             };
             void AddItems<T>(IEnumerable<T> items, ResumeItemType type, Func<T, Guid> id, Func<T, int> order) where T : OwnedEntity
             {

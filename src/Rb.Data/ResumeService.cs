@@ -35,7 +35,9 @@ public sealed class ResumeService(ResumeDbContext db) : IResumeService
 
     private async Task<ResolvedResume> ResolveAsync(Guid userId, ResumeVariant variant, CancellationToken ct)
     {
-        var profile = await db.Profiles.FirstOrDefaultAsync(p => p.UserId == userId, ct);
+        var profiles = await db.Profiles.Where(p => p.UserId == userId)
+            .OrderBy(p => p.SortOrder).ToListAsync(ct);
+        var profile = profiles.FirstOrDefault(p => p.Id == variant.ProfileId) ?? profiles.FirstOrDefault();
         var experiences = await db.Experiences.Where(e => e.UserId == userId).ToListAsync(ct);
         var projects = await db.Projects.Where(e => e.UserId == userId).ToListAsync(ct);
         var education = await db.Education.Where(e => e.UserId == userId).ToListAsync(ct);

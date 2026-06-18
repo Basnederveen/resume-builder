@@ -9,6 +9,7 @@ public class ResumeVariant : OwnedEntity
     public string? TargetRole { get; set; }
     public string? TargetCompany { get; set; }
     public Guid? TemplateId { get; set; }
+    public Guid? ProfileId { get; set; }   // which Profile header to use; null = first available
     public string? ThemeJson { get; set; }
     public string? OverrideHeadline { get; set; }
 

@@ -36,10 +36,10 @@ export default function Login() {
           <form onSubmit={submit}>
             <Stack spacing={2} mt={1}>
               {error && <Alert severity="error">{error}</Alert>}
-              <TextField label="Email" type="email" value={email} required
-                onChange={(e) => setEmail(e.target.value)} autoFocus />
-              <TextField label="Password" type="password" value={password} required
-                onChange={(e) => setPassword(e.target.value)} />
+              <TextField label="Email" type="email" name="email" autoComplete="username"
+                value={email} required onChange={(e) => setEmail(e.target.value)} autoFocus />
+              <TextField label="Password" type="password" name="password" autoComplete="current-password"
+                value={password} required onChange={(e) => setPassword(e.target.value)} />
               <Button type="submit" variant="contained" disabled={busy}>
                 {busy ? 'Signing in…' : 'Sign in'}
               </Button>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -7,15 +7,9 @@ import {
 } from '@mui/material'
 import { ArrowBack, Edit, PictureAsPdf } from '@mui/icons-material'
 import { variantsApi, templatesApi, type VariantItemView } from '../lib/variants'
+import { profilesApi } from '../lib/library'
+import type { Profile } from '../lib/types'
 import { getToken } from '../lib/api'
-
-const GROUPS: { type: string; label: string }[] = [
-  { type: 'Block', label: 'Summary & bullets' },
-  { type: 'Experience', label: 'Experience' },
-  { type: 'Project', label: 'Projects' },
-  { type: 'Education', label: 'Education' },
-  { type: 'Skill', label: 'Skills' },
-]
 
 export default function VariantWorkspace() {
   const { id = '' } = useParams()
@@ -25,6 +19,7 @@ export default function VariantWorkspace() {
   const detailQ = useQuery({ queryKey: ['variant', id], queryFn: () => variantsApi.get(id) })
   const renderQ = useQuery({ queryKey: ['variant-render', id], queryFn: () => variantsApi.render(id) })
   const templatesQ = useQuery({ queryKey: ['templates'], queryFn: templatesApi.list })
+  const profilesQ = useQuery({ queryKey: ['profiles'], queryFn: () => profilesApi.list() as Promise<Profile[]> })
 
   const [editItem, setEditItem] = useState<VariantItemView | null>(null)
   const [override, setOverride] = useState('')
@@ -45,12 +40,13 @@ export default function VariantWorkspace() {
     onSuccess: () => { refresh(); setEditItem(null) },
   })
   const saveMeta = useMutation({
-    mutationFn: (patch: Partial<{ name: string; targetRole: string; templateId: string }>) => {
+    mutationFn: (patch: Partial<{ name: string; targetRole: string; templateId: string; profileId: string }>) => {
       const v = detailQ.data!.variant
       return variantsApi.update(id, {
         name: patch.name ?? v.name,
         targetRole: patch.targetRole ?? v.targetRole,
         templateId: patch.templateId ?? v.templateId,
+        profileId: patch.profileId ?? v.profileId,
         themeJson: v.themeJson,
         overrideHeadline: v.overrideHeadline,
         targetCompany: v.targetCompany,
@@ -59,19 +55,51 @@ export default function VariantWorkspace() {
     onSuccess: refresh,
   })
 
-  const grouped = useMemo(() => {
-    const items = detailQ.data?.items ?? []
-    return GROUPS.map((g) => ({ ...g, items: items.filter((i) => i.itemType === g.type) }))
-      .filter((g) => g.items.length > 0)
-  }, [detailQ.data])
-
   if (detailQ.isLoading) return <Typography color="text.secondary">Loading…</Typography>
   if (!detailQ.data) return <Typography color="error">Variant not found.</Typography>
   const v = detailQ.data.variant
+  const items = detailQ.data.items
+
+  const byType = (t: string) => items.filter((i) => i.itemType === t)
+  const blocks = byType('Block')
+  const summaryItems = blocks.filter((b) => b.ownerType === 'Standalone')
+  const bulletsFor = (ownerId: string) => blocks.filter((b) => b.ownerId === ownerId)
 
   function openOverride(item: VariantItemView) {
     setEditItem(item)
     setOverride(item.overrideText ?? item.sourceText ?? '')
+  }
+
+  function ItemRow({ item, indent = false, canEdit = false }:
+    { item: VariantItemView; indent?: boolean; canEdit?: boolean }) {
+    return (
+      <Stack direction="row" alignItems="flex-start" spacing={0.5} sx={{ pl: indent ? 3 : 0 }}>
+        <Checkbox
+          size="small" checked={item.isIncluded}
+          onChange={(e) => toggle.mutate({ itemId: item.id, isIncluded: e.target.checked })}
+        />
+        <Typography variant="body2" sx={{ flexGrow: 1, mt: 0.6, opacity: item.isIncluded ? 1 : 0.45 }}>
+          {item.label}
+          {item.overrideText && (
+            <Tooltip title={`Tailored. Master: ${item.sourceText ?? ''}`}>
+              <Box component="span" sx={{ ml: 0.5, color: 'warning.main', fontSize: 12 }}>✎</Box>
+            </Tooltip>
+          )}
+        </Typography>
+        {canEdit && (
+          <IconButton size="small" onClick={() => openOverride(item)}><Edit sx={{ fontSize: 16 }} /></IconButton>
+        )}
+      </Stack>
+    )
+  }
+
+  function Section({ title, children }: { title: string; children: React.ReactNode }) {
+    return (
+      <Box mb={2}>
+        <Typography variant="overline" color="primary">{title}</Typography>
+        {children}
+      </Box>
+    )
   }
 
   const pdfHref = `/api/v1/export/${id}/pdf?token=${encodeURIComponent(getToken() ?? '')}`
@@ -80,22 +108,19 @@ export default function VariantWorkspace() {
     <Box>
       <Stack direction="row" spacing={2} alignItems="center" mb={2}>
         <IconButton onClick={() => navigate('/variants')}><ArrowBack /></IconButton>
-        <TextField
-          size="small" label="Name" defaultValue={v.name}
-          onBlur={(e) => e.target.value !== v.name && saveMeta.mutate({ name: e.target.value })}
-        />
-        <TextField
-          size="small" label="Target role" defaultValue={v.targetRole ?? ''}
-          onBlur={(e) => saveMeta.mutate({ targetRole: e.target.value })}
-        />
-        <TextField
-          size="small" select label="Template" sx={{ minWidth: 200 }}
+        <TextField size="small" label="Name" defaultValue={v.name}
+          onBlur={(e) => e.target.value !== v.name && saveMeta.mutate({ name: e.target.value })} />
+        <TextField size="small" label="Target role" defaultValue={v.targetRole ?? ''}
+          onBlur={(e) => saveMeta.mutate({ targetRole: e.target.value })} />
+        <TextField size="small" select label="Profile" sx={{ minWidth: 160 }}
+          value={v.profileId ?? (profilesQ.data?.[0]?.id ?? '')}
+          onChange={(e) => saveMeta.mutate({ profileId: e.target.value })}>
+          {(profilesQ.data ?? []).map((p) => <MenuItem key={p.id} value={p.id}>{p.label}</MenuItem>)}
+        </TextField>
+        <TextField size="small" select label="Template" sx={{ minWidth: 180 }}
           value={v.templateId ?? (templatesQ.data?.[0]?.id ?? '')}
-          onChange={(e) => saveMeta.mutate({ templateId: e.target.value })}
-        >
-          {(templatesQ.data ?? []).map((t) => (
-            <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>
-          ))}
+          onChange={(e) => saveMeta.mutate({ templateId: e.target.value })}>
+          {(templatesQ.data ?? []).map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
         </TextField>
         <Box flexGrow={1} />
         <Button startIcon={<PictureAsPdf />} variant="contained" href={pdfHref} target="_blank" rel="noopener">
@@ -103,56 +128,63 @@ export default function VariantWorkspace() {
         </Button>
       </Stack>
 
-      <Box display="grid" gridTemplateColumns="360px 1fr" gap={2} alignItems="start">
-        {/* Left: composition tree */}
+      <Box display="grid" gridTemplateColumns="380px 1fr" gap={2} alignItems="start">
         <Paper variant="outlined" sx={{ p: 2, maxHeight: '80vh', overflow: 'auto' }}>
           <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-            Toggle what appears in this variant
+            Toggle what appears; ✎ tailors a line for this variant only
           </Typography>
-          {grouped.map((g) => (
-            <Box key={g.type} mb={2}>
-              <Typography variant="overline" color="primary">{g.label}</Typography>
-              {g.items.map((item) => (
-                <Stack key={item.id} direction="row" alignItems="flex-start" spacing={0.5}>
-                  <Checkbox
-                    size="small" checked={item.isIncluded}
-                    onChange={(e) => toggle.mutate({ itemId: item.id, isIncluded: e.target.checked })}
-                  />
-                  <Typography
-                    variant="body2"
-                    sx={{ flexGrow: 1, mt: 0.6, opacity: item.isIncluded ? 1 : 0.5 }}
-                  >
-                    {item.label}
-                    {item.overrideText && (
-                      <Tooltip title={`Tailored (master: ${item.sourceText ?? ''})`}>
-                        <Box component="span" sx={{ ml: 0.5, color: 'warning.main', fontSize: 12 }}>✎ edited</Box>
-                      </Tooltip>
-                    )}
-                  </Typography>
-                  {item.itemType === 'Block' && (
-                    <IconButton size="small" onClick={() => openOverride(item)}><Edit fontSize="small" /></IconButton>
-                  )}
-                </Stack>
+
+          {summaryItems.length > 0 && (
+            <Section title="Summary">
+              {summaryItems.map((s) => <ItemRow key={s.id} item={s} canEdit />)}
+            </Section>
+          )}
+
+          {byType('Experience').length > 0 && (
+            <Section title="Experience">
+              {byType('Experience').map((exp) => (
+                <Box key={exp.id}>
+                  <ItemRow item={exp} />
+                  {bulletsFor(exp.itemId).map((b) => <ItemRow key={b.id} item={b} indent canEdit />)}
+                </Box>
               ))}
-            </Box>
-          ))}
+            </Section>
+          )}
+
+          {byType('Project').length > 0 && (
+            <Section title="Projects">
+              {byType('Project').map((p) => (
+                <Box key={p.id}>
+                  <ItemRow item={p} />
+                  {bulletsFor(p.itemId).map((b) => <ItemRow key={b.id} item={b} indent canEdit />)}
+                </Box>
+              ))}
+            </Section>
+          )}
+
+          {byType('Education').length > 0 && (
+            <Section title="Education">
+              {byType('Education').map((e) => <ItemRow key={e.id} item={e} />)}
+            </Section>
+          )}
+
+          {byType('Skill').length > 0 && (
+            <Section title="Skills">
+              {byType('Skill').map((s) => <ItemRow key={s.id} item={s} />)}
+            </Section>
+          )}
         </Paper>
 
-        {/* Right: live preview */}
         <Paper variant="outlined" sx={{ p: 1, height: '80vh', overflow: 'hidden' }}>
           {renderQ.data ? (
-            <iframe
-              title="preview"
-              srcDoc={renderQ.data}
-              style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }}
-            />
+            <iframe title="preview" srcDoc={renderQ.data}
+              style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }} />
           ) : (
             <Typography color="text.secondary" p={2}>Rendering…</Typography>
           )}
         </Paper>
       </Box>
 
-      {/* Override / diff dialog */}
       <Dialog open={!!editItem} onClose={() => setEditItem(null)} fullWidth maxWidth="sm">
         <DialogTitle>Tailor this line</DialogTitle>
         <DialogContent>
@@ -161,10 +193,8 @@ export default function VariantWorkspace() {
             <Typography variant="body2">{editItem?.sourceText}</Typography>
           </Paper>
           <Divider sx={{ my: 1 }} />
-          <TextField
-            label="This variant" fullWidth multiline minRows={2}
-            value={override} onChange={(e) => setOverride(e.target.value)}
-          />
+          <TextField label="This variant" fullWidth multiline minRows={2}
+            value={override} onChange={(e) => setOverride(e.target.value)} />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => saveOverride.mutate({ itemId: editItem!.id, text: '' })}>Reset to master</Button>

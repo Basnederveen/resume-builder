@@ -56,6 +56,8 @@ export interface ContentBlock {
 }
 
 export interface Profile {
+  id: string
+  label: string
   fullName: string
   headline?: string | null
   email?: string | null
@@ -65,4 +67,5 @@ export interface Profile {
   linkedInUrl?: string | null
   photoUrl?: string | null
   dateOfBirth?: string | null
+  sortOrder: number
 }

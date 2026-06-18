@@ -37,12 +37,12 @@ export default function Register() {
           <form onSubmit={submit}>
             <Stack spacing={2} mt={1}>
               {error && <Alert severity="error">{error}</Alert>}
-              <TextField label="Full name" value={fullName} required
+              <TextField label="Full name" name="name" autoComplete="name" value={fullName} required
                 onChange={(e) => setFullName(e.target.value)} autoFocus />
-              <TextField label="Email" type="email" value={email} required
+              <TextField label="Email" type="email" name="email" autoComplete="username" value={email} required
                 onChange={(e) => setEmail(e.target.value)} />
-              <TextField label="Password" type="password" value={password} required
-                onChange={(e) => setPassword(e.target.value)} />
+              <TextField label="Password" type="password" name="password" autoComplete="new-password"
+                value={password} required onChange={(e) => setPassword(e.target.value)} />
               <Button type="submit" variant="contained" disabled={busy}>
                 {busy ? 'Creating…' : 'Create account'}
               </Button>

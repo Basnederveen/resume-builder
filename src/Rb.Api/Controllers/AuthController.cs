@@ -27,36 +27,34 @@ public sealed class AuthController(
             return Conflict(new { error = "An account with that email already exists." });
 
         var user = new User { Email = email, PasswordHash = hasher.Hash(req.Password) };
-        user.Profile = new Profile { UserId = user.Id, FullName = req.FullName.Trim() };
-
         db.Users.Add(user);
+        db.Profiles.Add(new Profile { UserId = user.Id, Label = "Default", FullName = req.FullName.Trim() });
         await db.SaveChangesAsync();
 
-        return Ok(BuildResponse(user));
+        return Ok(new AuthResponse(tokens.CreateToken(user), new UserDto(user.Id, user.Email, req.FullName.Trim())));
     }
 
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest req)
     {
         var email = req.Email.Trim().ToLowerInvariant();
-        var user = await db.Users.Include(u => u.Profile).FirstOrDefaultAsync(u => u.Email == email);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
         if (user is null || !hasher.Verify(req.Password, user.PasswordHash))
             return Unauthorized(new { error = "Invalid email or password." });
 
-        return Ok(BuildResponse(user));
+        return Ok(new AuthResponse(tokens.CreateToken(user), new UserDto(user.Id, user.Email, await NameFor(user.Id))));
     }
 
     [Authorize]
     [HttpGet("me")]
     public async Task<ActionResult<UserDto>> Me()
     {
-        var user = await db.Users.Include(u => u.Profile)
-            .FirstOrDefaultAsync(u => u.Id == currentUser.UserId);
-        return user is null ? NotFound() : Ok(ToDto(user));
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == currentUser.UserId);
+        return user is null ? NotFound() : Ok(new UserDto(user.Id, user.Email, await NameFor(user.Id)));
     }
 
-    private AuthResponse BuildResponse(User user) => new(tokens.CreateToken(user), ToDto(user));
-
-    private static UserDto ToDto(User user) =>
-        new(user.Id, user.Email, user.Profile?.FullName ?? string.Empty);
+    // Display name = the user's first profile's name (profiles are now a library type).
+    private async Task<string> NameFor(Guid userId) =>
+        await db.Profiles.Where(p => p.UserId == userId).OrderBy(p => p.SortOrder)
+            .Select(p => p.FullName).FirstOrDefaultAsync() ?? string.Empty;
 }

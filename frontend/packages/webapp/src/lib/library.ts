@@ -19,6 +19,7 @@ export function crud<T, TInput>(base: string): Crud<T, TInput> {
   }
 }
 
+export const profilesApi = crud('/api/v1/library/profiles')
 export const experiencesApi = crud('/api/v1/library/experiences')
 export const projectsApi = crud('/api/v1/library/projects')
 export const educationApi = crud('/api/v1/library/education')

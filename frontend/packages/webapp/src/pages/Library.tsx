@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Box, Tab, Tabs, Typography } from '@mui/material'
 import CrudSection from '../components/CrudSection'
-import ProfileForm from '../components/ProfileForm'
+import BulletsSection from '../components/BulletsSection'
 import {
-  experiencesApi, projectsApi, educationApi, skillsApi, tagsApi, blocksApi, type Crud,
+  profilesApi, experiencesApi, projectsApi, educationApi, skillsApi, tagsApi, type Crud,
 } from '../lib/library'
-import type { Experience, Project, Education, Skill, Tag, ContentBlock } from '../lib/types'
+import type { Profile, Experience, Project, Education, Skill, Tag } from '../lib/types'
 
 const fmtRange = (s?: string | null, e?: string | null) =>
   s || e ? `${s?.slice(0, 7) ?? '?'} – ${e?.slice(0, 7) ?? 'present'}` : ''
@@ -20,11 +20,28 @@ export default function Library() {
     <Box>
       <Typography variant="h4" fontWeight={700} gutterBottom>Career Library</Typography>
       <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 3 }} variant="scrollable">
-        <Tab label="Profile" /><Tab label="Experiences" /><Tab label="Projects" />
+        <Tab label="Profiles" /><Tab label="Experiences" /><Tab label="Projects" />
         <Tab label="Education" /><Tab label="Skills" /><Tab label="Bullets" /><Tab label="Tags" />
       </Tabs>
 
-      {tab === 0 && <ProfileForm />}
+      {tab === 0 && (
+        <CrudSection<Profile>
+          title="Profile" queryKey="profiles" api={asCrud(profilesApi)}
+          primary={(p) => `${p.label} — ${p.fullName}`}
+          secondary={(p) => [p.headline, p.email].filter(Boolean).join('  ·  ')}
+          fields={[
+            { name: 'label', label: 'Label (e.g. Professional)', required: true },
+            { name: 'fullName', label: 'Full name', required: true },
+            { name: 'headline', label: 'Headline', fullWidth: true },
+            { name: 'email', label: 'Email' },
+            { name: 'phone', label: 'Phone' },
+            { name: 'location', label: 'Location' },
+            { name: 'website', label: 'Website' },
+            { name: 'linkedInUrl', label: 'LinkedIn URL', fullWidth: true },
+            { name: 'photoUrl', label: 'Photo URL', fullWidth: true },
+          ]}
+        />
+      )}
 
       {tab === 1 && (
         <CrudSection<Experience>
@@ -87,25 +104,7 @@ export default function Library() {
         />
       )}
 
-      {tab === 5 && (
-        <CrudSection<ContentBlock>
-          title="Bullet" queryKey="blocks" api={asCrud(blocksApi)}
-          primary={(b) => b.text}
-          secondary={(b) => b.type}
-          toForm={(b) => ({ type: b.type, text: b.text })}
-          fields={[
-            {
-              name: 'type', label: 'Type', type: 'select', required: true, options: [
-                { value: 'Bullet', label: 'Bullet' },
-                { value: 'Summary', label: 'Summary' },
-                { value: 'Paragraph', label: 'Paragraph' },
-                { value: 'Achievement', label: 'Achievement' },
-              ],
-            },
-            { name: 'text', label: 'Text', type: 'multiline', required: true },
-          ]}
-        />
-      )}
+      {tab === 5 && <BulletsSection />}
 
       {tab === 6 && (
         <CrudSection<Tag>

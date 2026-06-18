@@ -185,8 +185,14 @@ namespace Rb.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateOnly?>("DateOfBirth")
                         .HasColumnType("date");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Email")
                         .HasColumnType("text");
@@ -197,6 +203,10 @@ namespace Rb.Data.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.Property<string>("Headline")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("LinkedInUrl")
@@ -211,6 +221,12 @@ namespace Rb.Data.Migrations
                     b.Property<string>("PhotoUrl")
                         .HasColumnType("text");
 
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -219,8 +235,7 @@ namespace Rb.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId")
-                        .IsUnique();
+                    b.HasIndex("UserId");
 
                     b.ToTable("Profiles");
                 });
@@ -325,6 +340,9 @@ namespace Rb.Data.Migrations
 
                     b.Property<string>("OverrideHeadline")
                         .HasColumnType("text");
+
+                    b.Property<Guid?>("ProfileId")
+                        .HasColumnType("uuid");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
@@ -498,17 +516,6 @@ namespace Rb.Data.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Rb.Core.Entities.Profile", b =>
-                {
-                    b.HasOne("Rb.Core.Entities.User", "User")
-                        .WithOne("Profile")
-                        .HasForeignKey("Rb.Core.Entities.Profile", "UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("Rb.Core.Entities.ResumeVariantItem", b =>
                 {
                     b.HasOne("Rb.Core.Entities.ResumeVariant", "Variant")
@@ -523,11 +530,6 @@ namespace Rb.Data.Migrations
             modelBuilder.Entity("Rb.Core.Entities.ResumeVariant", b =>
                 {
                     b.Navigation("Items");
-                });
-
-            modelBuilder.Entity("Rb.Core.Entities.User", b =>
-                {
-                    b.Navigation("Profile");
                 });
 #pragma warning restore 612, 618
         }

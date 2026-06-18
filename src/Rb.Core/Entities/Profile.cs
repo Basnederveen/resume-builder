@@ -1,9 +1,10 @@
 namespace Rb.Core.Entities;
 
-public class Profile
+/// A reusable header/contact profile. A user can keep several (e.g. "Professional", "Freelance")
+/// and pick one per resume variant.
+public class Profile : OwnedEntity
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
-    public Guid UserId { get; set; }
+    public string Label { get; set; } = "Default";
 
     public string FullName { get; set; } = string.Empty;
     public string? Headline { get; set; }
@@ -14,6 +15,4 @@ public class Profile
     public string? LinkedInUrl { get; set; }
     public string? PhotoUrl { get; set; }
     public DateOnly? DateOfBirth { get; set; }
-
-    public User? User { get; set; }
 }

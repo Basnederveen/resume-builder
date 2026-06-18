@@ -6,6 +6,7 @@ export interface Variant {
   targetRole?: string | null
   targetCompany?: string | null
   templateId?: string | null
+  profileId?: string | null
   themeJson?: string | null
   overrideHeadline?: string | null
   sortOrder: number
@@ -20,6 +21,8 @@ export interface VariantItemView {
   overrideText?: string | null
   sourceText?: string | null
   label: string
+  ownerType?: string | null
+  ownerId?: string | null
 }
 
 export interface VariantDetail {
@@ -32,6 +35,7 @@ export interface VariantInput {
   targetRole?: string | null
   targetCompany?: string | null
   templateId?: string | null
+  profileId?: string | null
   themeJson?: string | null
   overrideHeadline?: string | null
 }
