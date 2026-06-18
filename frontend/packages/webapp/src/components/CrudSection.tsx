@@ -86,7 +86,12 @@ export default function CrudSection<T extends { id: string }>(props: Props<T>) {
         {isLoading ? (
           <Typography color="text.secondary">Loading…</Typography>
         ) : data.length === 0 ? (
-          <Typography color="text.secondary">Nothing yet. Click “Add”.</Typography>
+          <Box sx={{ py: 4, textAlign: 'center' }}>
+            <Typography color="text.secondary" gutterBottom>Nothing here yet.</Typography>
+            <Button startIcon={<Add />} variant="outlined" size="small" onClick={openCreate}>
+              Add {title.toLowerCase()}
+            </Button>
+          </Box>
         ) : (
           <List dense>
             {data.map((item) => (

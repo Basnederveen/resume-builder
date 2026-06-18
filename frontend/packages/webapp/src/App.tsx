@@ -4,12 +4,19 @@ import { Box, CircularProgress } from '@mui/material'
 import { useAuth } from './auth/authStore'
 import AppLayout from './components/AppLayout'
 import ProtectedRoute from './components/ProtectedRoute'
+import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import Library from './pages/Library'
 import Variants from './pages/Variants'
 import VariantWorkspace from './pages/VariantWorkspace'
+
+// Public root: marketing landing for visitors, redirect to the app for signed-in users.
+function RootRoute() {
+  const user = useAuth((s) => s.user)
+  return user ? <Navigate to="/dashboard" replace /> : <Landing />
+}
 
 export default function App() {
   const { initialized, loadMe } = useAuth()
@@ -28,11 +35,12 @@ export default function App() {
 
   return (
     <Routes>
+      <Route path="/" element={<RootRoute />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/library" element={<Library />} />
           <Route path="/variants" element={<Variants />} />
           <Route path="/variants/:id" element={<VariantWorkspace />} />

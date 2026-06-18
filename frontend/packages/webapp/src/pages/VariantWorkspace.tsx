@@ -78,32 +78,34 @@ export default function VariantWorkspace() {
 
   return (
     <Box>
-      <Stack direction="row" spacing={2} alignItems="center" mb={2}>
-        <IconButton onClick={() => navigate('/variants')}><ArrowBack /></IconButton>
-        <TextField
-          size="small" label="Name" defaultValue={v.name}
-          onBlur={(e) => e.target.value !== v.name && saveMeta.mutate({ name: e.target.value })}
-        />
-        <TextField
-          size="small" label="Target role" defaultValue={v.targetRole ?? ''}
-          onBlur={(e) => saveMeta.mutate({ targetRole: e.target.value })}
-        />
-        <TextField
-          size="small" select label="Template" sx={{ minWidth: 200 }}
-          value={v.templateId ?? (templatesQ.data?.[0]?.id ?? '')}
-          onChange={(e) => saveMeta.mutate({ templateId: e.target.value })}
-        >
-          {(templatesQ.data ?? []).map((t) => (
-            <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>
-          ))}
-        </TextField>
-        <Box flexGrow={1} />
-        <Button startIcon={<PictureAsPdf />} variant="contained" href={pdfHref} target="_blank" rel="noopener">
-          Export PDF
-        </Button>
-      </Stack>
+      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
+        <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
+          <IconButton onClick={() => navigate('/variants')}><ArrowBack /></IconButton>
+          <TextField
+            size="small" label="Name" defaultValue={v.name}
+            onBlur={(e) => e.target.value !== v.name && saveMeta.mutate({ name: e.target.value })}
+          />
+          <TextField
+            size="small" label="Target role" defaultValue={v.targetRole ?? ''}
+            onBlur={(e) => saveMeta.mutate({ targetRole: e.target.value })}
+          />
+          <TextField
+            size="small" select label="Template" sx={{ minWidth: 200 }}
+            value={v.templateId ?? (templatesQ.data?.[0]?.id ?? '')}
+            onChange={(e) => saveMeta.mutate({ templateId: e.target.value })}
+          >
+            {(templatesQ.data ?? []).map((t) => (
+              <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>
+            ))}
+          </TextField>
+          <Box flexGrow={1} />
+          <Button startIcon={<PictureAsPdf />} variant="contained" href={pdfHref} target="_blank" rel="noopener">
+            Export PDF
+          </Button>
+        </Stack>
+      </Paper>
 
-      <Box display="grid" gridTemplateColumns="360px 1fr" gap={2} alignItems="start">
+      <Box display="grid" gridTemplateColumns={{ xs: '1fr', md: '360px 1fr' }} gap={2} alignItems="start">
         {/* Left: composition tree */}
         <Paper variant="outlined" sx={{ p: 2, maxHeight: '80vh', overflow: 'auto' }}>
           <Typography variant="subtitle2" color="text.secondary" gutterBottom>
