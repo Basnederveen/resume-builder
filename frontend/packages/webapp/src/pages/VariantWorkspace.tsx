@@ -9,7 +9,9 @@ import { ArrowBack, Edit, PictureAsPdf } from '@mui/icons-material'
 import { variantsApi, templatesApi, type VariantItemView } from '../lib/variants'
 import { profilesApi } from '../lib/library'
 import type { Profile } from '../lib/types'
-import { getToken } from '../lib/api'
+import { getToken, ApiError } from '../lib/api'
+import { aiApi } from '../lib/ai'
+import { useAuth } from '../auth/authStore'
 
 export default function VariantWorkspace() {
   const { id = '' } = useParams()
@@ -23,6 +25,29 @@ export default function VariantWorkspace() {
 
   const [editItem, setEditItem] = useState<VariantItemView | null>(null)
   const [override, setOverride] = useState('')
+  const [crafting, setCrafting] = useState(false)
+  const [upgradeOpen, setUpgradeOpen] = useState(false)
+  const { refreshMe } = useAuth()
+
+  async function craftWithAi() {
+    if (!editItem) return
+    setCrafting(true)
+    try {
+      const kind = editItem.itemType === 'Block' ? 'bullet' : editItem.itemType.toLowerCase()
+      const res = await aiApi.craftSection({
+        kind,
+        currentText: override,
+        jobDescription: detailQ.data?.variant.targetRole ?? null,
+      })
+      setOverride(res.draftText)
+      await refreshMe() // reflect the spent credit
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 402) setUpgradeOpen(true)
+      else throw e
+    } finally {
+      setCrafting(false)
+    }
+  }
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['variant', id] })
@@ -202,11 +227,27 @@ export default function VariantWorkspace() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => saveOverride.mutate({ itemId: editItem!.id, text: '' })}>Reset to master</Button>
+          <Button onClick={craftWithAi} disabled={crafting}>
+            {crafting ? 'Crafting…' : '✨ Craft with AI'}
+          </Button>
           <Box flexGrow={1} />
           <Button onClick={() => setEditItem(null)}>Cancel</Button>
           <Button variant="contained" onClick={() => saveOverride.mutate({ itemId: editItem!.id, text: override })}>
             Save
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={upgradeOpen} onClose={() => setUpgradeOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Upgrade to use AI</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            AI crafting needs an active subscription or AI credits. Subscribe or buy a credit pack to continue.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setUpgradeOpen(false)}>Not now</Button>
+          <Button variant="contained" onClick={() => navigate('/billing')}>View plans</Button>
         </DialogActions>
       </Dialog>
     </Box>

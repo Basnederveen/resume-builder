@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Rb.Contracts.Auth;
 using Rb.Core.Auth;
+using Rb.Core.Billing;
 using Rb.Core.Entities;
 using Rb.Data;
 
@@ -14,6 +15,7 @@ public sealed class AuthController(
     ResumeDbContext db,
     IPasswordHasher hasher,
     IJwtTokenService tokens,
+    IEntitlementService entitlements,
     ICurrentUser currentUser) : ControllerBase
 {
     [HttpPost("register")]
@@ -31,7 +33,9 @@ public sealed class AuthController(
         db.Profiles.Add(new Profile { UserId = user.Id, Label = "Default", FullName = req.FullName.Trim() });
         await db.SaveChangesAsync();
 
-        return Ok(new AuthResponse(tokens.CreateToken(user), new UserDto(user.Id, user.Email, req.FullName.Trim())));
+        return Ok(new AuthResponse(
+            tokens.CreateToken(user),
+            new UserDto(user.Id, user.Email, req.FullName.Trim(), await BillingFor(user.Id))));
     }
 
     [HttpPost("login")]
@@ -42,7 +46,9 @@ public sealed class AuthController(
         if (user is null || !hasher.Verify(req.Password, user.PasswordHash))
             return Unauthorized(new { error = "Invalid email or password." });
 
-        return Ok(new AuthResponse(tokens.CreateToken(user), new UserDto(user.Id, user.Email, await NameFor(user.Id))));
+        return Ok(new AuthResponse(
+            tokens.CreateToken(user),
+            new UserDto(user.Id, user.Email, await NameFor(user.Id), await BillingFor(user.Id))));
     }
 
     [Authorize]
@@ -50,7 +56,15 @@ public sealed class AuthController(
     public async Task<ActionResult<UserDto>> Me()
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == currentUser.UserId);
-        return user is null ? NotFound() : Ok(new UserDto(user.Id, user.Email, await NameFor(user.Id)));
+        return user is null
+            ? NotFound()
+            : Ok(new UserDto(user.Id, user.Email, await NameFor(user.Id), await BillingFor(user.Id)));
+    }
+
+    private async Task<BillingInfo> BillingFor(Guid userId)
+    {
+        var s = await entitlements.GetStatusAsync(userId);
+        return new BillingInfo(s.IsPaid, s.CreditsRemaining, s.SubscriptionStatus, s.CurrentPeriodEnd);
     }
 
     // Display name = the user's first profile's name (profiles are now a library type).

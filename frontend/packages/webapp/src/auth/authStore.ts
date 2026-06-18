@@ -1,10 +1,18 @@
 import { create } from 'zustand'
 import { api, setToken, getToken } from '../lib/api'
 
+export interface BillingInfo {
+  isPaid: boolean
+  creditsRemaining: number
+  subscriptionStatus: string
+  currentPeriodEnd: string | null
+}
+
 export interface User {
   id: string
   email: string
   fullName: string
+  billing: BillingInfo
 }
 
 interface AuthResponse {
@@ -20,6 +28,7 @@ interface AuthState {
   register: (email: string, password: string, fullName: string) => Promise<void>
   logout: () => void
   loadMe: () => Promise<void>
+  refreshMe: () => Promise<void>
 }
 
 export const useAuth = create<AuthState>((set) => ({
@@ -58,6 +67,17 @@ export const useAuth = create<AuthState>((set) => ({
       set({ user: null })
     } finally {
       set({ loading: false, initialized: true })
+    }
+  },
+
+  // Re-fetch the current user (e.g. after a payment) to pick up updated billing/credits.
+  refreshMe: async () => {
+    if (!getToken()) return
+    try {
+      const user = await api.get<User>('/api/v1/auth/me')
+      set({ user })
+    } catch {
+      /* keep existing state on transient failure */
     }
   },
 }))

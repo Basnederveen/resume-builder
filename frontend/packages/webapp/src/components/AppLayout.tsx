@@ -12,6 +12,7 @@ const navItems = [
   { label: 'Dashboard', to: '/dashboard' },
   { label: 'Career Library', to: '/library' },
   { label: 'Resume Variants', to: '/variants' },
+  { label: 'Billing', to: '/billing' },
 ]
 
 function initials(name: string) {

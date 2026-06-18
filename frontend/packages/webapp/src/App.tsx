@@ -12,6 +12,7 @@ import Library from './pages/Library'
 import OwnerDetailPage from './pages/OwnerDetailPage'
 import Variants from './pages/Variants'
 import VariantWorkspace from './pages/VariantWorkspace'
+import Billing from './pages/Billing'
 
 // Public root: marketing landing for visitors, redirect to the app for signed-in users.
 function RootRoute() {
@@ -46,6 +47,7 @@ export default function App() {
           <Route path="/library/:type/:id" element={<OwnerDetailPage />} />
           <Route path="/variants" element={<Variants />} />
           <Route path="/variants/:id" element={<VariantWorkspace />} />
+          <Route path="/billing" element={<Billing />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
