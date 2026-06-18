@@ -17,6 +17,7 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
     public DbSet<ResumeVariant> ResumeVariants => Set<ResumeVariant>();
     public DbSet<ResumeVariantItem> ResumeVariantItems => Set<ResumeVariantItem>();
     public DbSet<ResumeTemplate> Templates => Set<ResumeTemplate>();
+    public DbSet<StylePreset> StylePresets => Set<StylePreset>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -80,6 +81,9 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
             e.Property(x => x.Name).IsRequired().HasMaxLength(120);
             e.HasIndex(x => x.UserId);
         });
+
+        ConfigureOwned<StylePreset>(b);
+        b.Entity<StylePreset>(e => e.Property(x => x.Name).IsRequired().HasMaxLength(120));
 
         base.OnModelCreating(b);
     }
