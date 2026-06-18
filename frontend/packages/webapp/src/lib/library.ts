@@ -1,0 +1,27 @@
+import { api } from './api'
+
+// A minimal typed CRUD client for a library resource.
+export interface Crud<T, TInput> {
+  base: string
+  list: () => Promise<T[]>
+  create: (input: TInput) => Promise<T>
+  update: (id: string, input: TInput) => Promise<T>
+  remove: (id: string) => Promise<void>
+}
+
+export function crud<T, TInput>(base: string): Crud<T, TInput> {
+  return {
+    base,
+    list: () => api.get<T[]>(base),
+    create: (input) => api.post<T>(base, input),
+    update: (id, input) => api.put<T>(`${base}/${id}`, input),
+    remove: (id) => api.del<void>(`${base}/${id}`),
+  }
+}
+
+export const experiencesApi = crud('/api/v1/library/experiences')
+export const projectsApi = crud('/api/v1/library/projects')
+export const educationApi = crud('/api/v1/library/education')
+export const skillsApi = crud('/api/v1/library/skills')
+export const tagsApi = crud('/api/v1/library/tags')
+export const blocksApi = crud('/api/v1/library/blocks')

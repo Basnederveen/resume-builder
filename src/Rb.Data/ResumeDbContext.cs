@@ -7,6 +7,12 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<Profile> Profiles => Set<Profile>();
+    public DbSet<Experience> Experiences => Set<Experience>();
+    public DbSet<Project> Projects => Set<Project>();
+    public DbSet<Education> Education => Set<Education>();
+    public DbSet<Skill> Skills => Set<Skill>();
+    public DbSet<ContentBlock> ContentBlocks => Set<ContentBlock>();
+    public DbSet<Tag> Tags => Set<Tag>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -29,6 +35,34 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
             e.HasIndex(x => x.UserId).IsUnique();
         });
 
+        ConfigureOwned<Experience>(b);
+        ConfigureOwned<Project>(b);
+        ConfigureOwned<Education>(b);
+        ConfigureOwned<Skill>(b);
+        ConfigureOwned<Tag>(b);
+        ConfigureOwned<ContentBlock>(b);
+
+        b.Entity<ContentBlock>(e =>
+        {
+            e.Property(x => x.Type).HasConversion<string>().HasMaxLength(32);
+            e.Property(x => x.OwnerType).HasConversion<string>().HasMaxLength(32);
+            e.Property(x => x.Text).IsRequired();
+            e.HasIndex(x => new { x.UserId, x.OwnerType, x.OwnerId });
+            e.HasMany(x => x.Tags)
+             .WithMany(t => t.Blocks)
+             .UsingEntity(j => j.ToTable("ContentBlockTags"));
+        });
+
         base.OnModelCreating(b);
+    }
+
+    private static void ConfigureOwned<T>(ModelBuilder b) where T : OwnedEntity
+    {
+        b.Entity<T>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.UserId);
+            e.HasQueryFilter(x => x.DeletedAt == null);
+        });
     }
 }
