@@ -1,0 +1,76 @@
+# Production stack. Build context for api/migrator = repo root; for web = ./frontend.
+#
+#   cp .env.example .env   # set DB_PASSWORD, JWT_SECRET
+#   docker compose -f docker/docker-compose.prod.yml --profile migrate run --rm migrator
+#   docker compose -f docker/docker-compose.prod.yml up -d --build
+#
+# On the shared Hetzner box you can drop the `db` service and point ConnectionStrings__ResumeDb
+# at the existing Postgres on the shared network instead.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: resumebuilder
+      POSTGRES_USER: resumebuilder
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - rb-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U resumebuilder -d resumebuilder"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [rb]
+
+  migrator:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.migrator
+    profiles: ["migrate"]
+    restart: "no"
+    environment:
+      ConnectionStrings__ResumeDb: "Host=db;Database=resumebuilder;Username=resumebuilder;Password=${DB_PASSWORD}"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [rb]
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: "http://+:8080"
+      ConnectionStrings__ResumeDb: "Host=db;Database=resumebuilder;Username=resumebuilder;Password=${DB_PASSWORD}"
+      Jwt__Secret: ${JWT_SECRET}
+      Jwt__Issuer: ResumeBuilder
+      Jwt__Audience: ResumeBuilder
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [rb]
+    deploy:
+      resources:
+        limits:
+          memory: 1500M   # Chromium is memory-hungry; cap it on the shared box.
+
+  web:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8088:80"   # put behind the host nginx / reverse proxy + TLS
+    depends_on:
+      - api
+    networks: [rb]
+
+volumes:
+  rb-db-data:
+
+networks:
+  rb:
+    driver: bridge

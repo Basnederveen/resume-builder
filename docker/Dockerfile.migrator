@@ -1,0 +1,12 @@
+# One-off migrator image. Build context = repo root.
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY global.json Directory.Packages.props ./
+COPY src/ ./src/
+RUN dotnet restore src/Rb.Migrator/Rb.Migrator.csproj
+RUN dotnet publish src/Rb.Migrator/Rb.Migrator.csproj -c Release -o /app --no-restore
+
+FROM mcr.microsoft.com/dotnet/runtime:8.0 AS final
+WORKDIR /app
+COPY --from=build /app ./
+ENTRYPOINT ["dotnet", "Rb.Migrator.dll"]

@@ -1,0 +1,18 @@
+# API image. Build context = repo root.
+# Final stage uses the Playwright .NET image so Chromium + its OS deps are present for PDF export.
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY global.json Directory.Packages.props ./
+COPY src/ ./src/
+RUN dotnet restore src/Rb.Api/Rb.Api.csproj
+RUN dotnet publish src/Rb.Api/Rb.Api.csproj -c Release -o /app --no-restore
+
+FROM mcr.microsoft.com/playwright/dotnet:v1.49.0-jammy AS final
+WORKDIR /app
+COPY --from=build /app ./
+ENV ASPNETCORE_URLS=http://+:8080
+ENV ASPNETCORE_ENVIRONMENT=Production
+# Browsers are preinstalled in the Playwright image at /ms-playwright.
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "Rb.Api.dll"]
