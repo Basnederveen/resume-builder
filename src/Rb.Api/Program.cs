@@ -27,6 +27,7 @@ builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
 builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<Rb.Core.Resume.IResumeService, Rb.Data.ResumeService>();
+builder.Services.AddSingleton<Rb.Core.Resume.IPdfRenderer>(_ => new Rb.Api.Pdf.PlaywrightPdfRenderer());
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -42,8 +43,32 @@ builder.Services
             ValidAudience = jwt.Audience,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Secret)),
         };
+        // Allow the token via ?token= for direct browser navigations (PDF link / iframe).
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = ctx =>
+            {
+                if (string.IsNullOrEmpty(ctx.Token) && ctx.Request.Query.TryGetValue("token", out var t))
+                    ctx.Token = t;
+                return Task.CompletedTask;
+            },
+        };
     });
 builder.Services.AddAuthorization();
+
+// Rate-limit PDF export (Chromium is expensive): 10 / minute, partitioned per user (or IP).
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("pdf", httpContext =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.User.Identity?.Name
+                ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anon",
+            factory: _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+            }));
+});
 
 // --- MVC + Swagger ---
 builder.Services.AddControllers();
@@ -97,6 +122,7 @@ using (var scope = app.Services.CreateScope())
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapControllers();
