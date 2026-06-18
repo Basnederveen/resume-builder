@@ -113,9 +113,10 @@ public static class SystemTemplates
 
     private const string DefaultCss = """
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: "Inter","Segoe UI",system-ui,sans-serif; color: #1f2933;
+        body { font-family: var(--font-body, "Inter","Segoe UI",system-ui,sans-serif); color: #1f2933;
                -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .page { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff;
+                zoom: var(--font-scale, 1);
                 display: grid; grid-template-columns: 64mm 1fr; }
         .sidebar { background: var(--sidebar-bg, #1f2933); color: var(--sidebar-tx, #cdd6dd); padding: 13mm 8mm; }
         .photo { width: 36mm; height: 36mm; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 7mm; }
@@ -126,14 +127,16 @@ public static class SystemTemplates
         .tags { display: flex; flex-wrap: wrap; gap: 1.4mm; }
         .tag { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12);
                border-radius: 3px; padding: .8mm 1.8mm; font-size: 8.3pt; }
-        .main { padding: 13mm 11mm; }
-        .name { font-size: 25pt; font-weight: 700; line-height: 1.05; }
+        .main { padding: var(--page-margin, 13mm) 11mm; }
+        .name { font-family: var(--font-heading, "Inter","Segoe UI",system-ui,sans-serif);
+                font-size: 25pt; font-weight: 700; line-height: 1.05; }
         .title { font-size: 12pt; color: var(--accent, #2f7d8c); font-weight: 600; margin-top: 1mm; }
-        .section { margin-top: 6mm; }
-        .section-h { font-size: 12.5pt; font-weight: 700; color: var(--accent-dk, #1d4d57); text-transform: uppercase;
+        .section { margin-top: var(--section-gap, 6mm); }
+        .section-h { font-family: var(--font-heading, "Inter","Segoe UI",system-ui,sans-serif);
+                     font-size: 12.5pt; font-weight: 700; color: var(--accent-dk, #1d4d57); text-transform: uppercase;
                      letter-spacing: .05em; border-bottom: 2px solid var(--accent, #2f7d8c);
                      padding-bottom: 1.2mm; margin-bottom: 3mm; }
-        .summary { font-size: 9.8pt; line-height: 1.55; color: #3a4753; }
+        .summary { font-size: 9.8pt; line-height: var(--line-height, 1.55); color: #3a4753; }
         .job { margin-bottom: 4mm; }
         .job-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm; }
         .job-role { font-size: 10.5pt; font-weight: 700; }
@@ -141,7 +144,7 @@ public static class SystemTemplates
         .job-date { font-size: 8.8pt; color: #6b7682; white-space: nowrap; }
         .job-sum { font-size: 9.3pt; color: #3a4753; margin-top: 1mm; }
         .job ul { margin: 1.5mm 0 0 4.5mm; }
-        .job li { font-size: 9.3pt; line-height: 1.45; color: #3a4753; margin-bottom: .7mm; }
+        .job li { font-size: 9.3pt; line-height: var(--line-height, 1.45); color: #3a4753; margin-bottom: .7mm; }
         .edu { margin-bottom: 2.5mm; }
         .edu-school { font-size: 10.3pt; font-weight: 700; }
         .edu-deg { font-size: 9.3pt; color: #3a4753; }
@@ -217,16 +220,19 @@ public static class SystemTemplates
 
     private const string ModernCss = """
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: "Inter","Segoe UI",system-ui,sans-serif; color: #1f2933;
+        body { font-family: var(--font-body, "Inter","Segoe UI",system-ui,sans-serif); color: #1f2933;
                -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .doc { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; padding: 18mm 20mm; }
+        .doc { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff;
+               zoom: var(--font-scale, 1); padding: var(--page-margin, 18mm) 20mm; }
         .hdr { border-bottom: 3px solid var(--accent, #2f7d8c); padding-bottom: 4mm; margin-bottom: 5mm; }
-        .hdr h1 { font-size: 26pt; font-weight: 800; letter-spacing: -.01em; }
+        .hdr h1 { font-family: var(--font-heading, "Inter","Segoe UI",system-ui,sans-serif);
+                  font-size: 26pt; font-weight: 800; letter-spacing: -.01em; }
         .role { font-size: 12.5pt; color: var(--accent, #2f7d8c); font-weight: 600; margin-top: 1mm; }
         .contact { margin-top: 2.5mm; font-size: 9pt; color: #52606d; display: flex; flex-wrap: wrap; gap: 4mm; }
-        .summary { font-size: 10pt; line-height: 1.55; color: #3a4753; margin-bottom: 5mm; }
-        section { margin-bottom: 5mm; }
-        h2 { font-size: 11.5pt; text-transform: uppercase; letter-spacing: .08em; color: var(--accent-dk, #1d4d57);
+        .summary { font-size: 10pt; line-height: var(--line-height, 1.55); color: #3a4753; margin-bottom: 5mm; }
+        section { margin-bottom: var(--section-gap, 5mm); }
+        h2 { font-family: var(--font-heading, "Inter","Segoe UI",system-ui,sans-serif);
+             font-size: 11.5pt; text-transform: uppercase; letter-spacing: .08em; color: var(--accent-dk, #1d4d57);
              margin-bottom: 2.5mm; }
         .item { margin-bottom: 3.5mm; }
         .row { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm; }
@@ -235,7 +241,7 @@ public static class SystemTemplates
         .psum { font-size: 9.3pt; color: #3a4753; margin-top: .5mm; }
         .note { font-size: 8.8pt; color: #6b7682; margin-top: .5mm; }
         ul { margin: 1.5mm 0 0 5mm; }
-        li { font-size: 9.4pt; line-height: 1.45; color: #3a4753; margin-bottom: .7mm; }
+        li { font-size: 9.4pt; line-height: var(--line-height, 1.45); color: #3a4753; margin-bottom: .7mm; }
         .chips { display: flex; flex-wrap: wrap; gap: 1.6mm; }
         .chip { background: var(--accent, #2f7d8c); color: #fff; border-radius: 4px; padding: 1mm 2.4mm; font-size: 8.6pt; }
         @page { size: A4; margin: 0; }
@@ -243,16 +249,19 @@ public static class SystemTemplates
 
     private const string MinimalCss = """
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: "Inter","Segoe UI",system-ui,sans-serif; color: #222;
+        body { font-family: var(--font-body, "Inter","Segoe UI",system-ui,sans-serif); color: #222;
                -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .doc { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; padding: 20mm 22mm; }
+        .doc { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff;
+               zoom: var(--font-scale, 1); padding: var(--page-margin, 20mm) 22mm; }
         .hdr { text-align: center; margin-bottom: 6mm; }
-        .hdr h1 { font-size: 22pt; font-weight: 600; letter-spacing: .02em; }
+        .hdr h1 { font-family: var(--font-heading, "Inter","Segoe UI",system-ui,sans-serif);
+                  font-size: 22pt; font-weight: 600; letter-spacing: .02em; }
         .role { font-size: 11pt; color: #555; margin-top: 1mm; }
         .contact { margin-top: 2mm; font-size: 8.6pt; color: #777; display: flex; justify-content: center; flex-wrap: wrap; gap: 3mm; }
-        .summary { font-size: 9.8pt; line-height: 1.6; color: #333; text-align: center; margin: 0 auto 6mm; max-width: 150mm; }
-        section { margin-bottom: 5mm; }
-        h2 { font-size: 10pt; text-transform: uppercase; letter-spacing: .14em; color: #111;
+        .summary { font-size: 9.8pt; line-height: var(--line-height, 1.6); color: #333; text-align: center; margin: 0 auto 6mm; max-width: 150mm; }
+        section { margin-bottom: var(--section-gap, 5mm); }
+        h2 { font-family: var(--font-heading, "Inter","Segoe UI",system-ui,sans-serif);
+             font-size: 10pt; text-transform: uppercase; letter-spacing: .14em; color: #111;
              border-bottom: 1px solid #ddd; padding-bottom: 1mm; margin-bottom: 2.5mm; }
         .item { margin-bottom: 3mm; }
         .row { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm; }
@@ -261,7 +270,7 @@ public static class SystemTemplates
         .psum { font-size: 9.2pt; color: #444; margin-top: .4mm; }
         .note { font-size: 8.6pt; color: #888; margin-top: .4mm; }
         ul { margin: 1.2mm 0 0 5mm; list-style: none; }
-        li { font-size: 9.2pt; line-height: 1.5; color: #333; margin-bottom: .6mm; padding-left: 3mm; position: relative; }
+        li { font-size: 9.2pt; line-height: var(--line-height, 1.5); color: #333; margin-bottom: .6mm; padding-left: 3mm; position: relative; }
         li::before { content: "–"; position: absolute; left: 0; color: #999; }
         .chips { font-size: 9.2pt; color: #333; }
         .chip:not(:last-child)::after { content: " · "; color: #aaa; }
