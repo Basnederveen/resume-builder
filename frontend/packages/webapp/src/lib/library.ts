@@ -29,6 +29,7 @@ export const linksApi = {
   attach: (ownerType: string, ownerId: string, blockId: string) =>
     api.post<BlockLink>('/api/v1/library/links/attach', { ownerType, ownerId, blockId }),
   detach: (id: string) => api.del<void>(`/api/v1/library/links/${id}`),
+  reorder: (orderedIds: string[]) => api.put<void>('/api/v1/library/links/order', { orderedIds }),
 }
 
 export const profilesApi = crud('/api/v1/library/profiles')
