@@ -6,6 +6,7 @@ export interface Variant {
   targetRole?: string | null
   targetCompany?: string | null
   templateId?: string | null
+  stylePresetId?: string | null
   profileId?: string | null
   themeJson?: string | null
   overrideHeadline?: string | null
@@ -35,6 +36,7 @@ export interface VariantInput {
   targetRole?: string | null
   targetCompany?: string | null
   templateId?: string | null
+  stylePresetId?: string | null
   profileId?: string | null
   themeJson?: string | null
   overrideHeadline?: string | null

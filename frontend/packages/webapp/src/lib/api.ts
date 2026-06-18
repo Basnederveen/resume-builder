@@ -54,10 +54,20 @@ async function getText(path: string): Promise<string> {
   return res.text()
 }
 
+async function postText(path: string, body: unknown): Promise<string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  const token = getToken()
+  if (token) headers['Authorization'] = `Bearer ${token}`
+  const res = await fetch(path, { method: 'POST', headers, body: JSON.stringify(body) })
+  if (!res.ok) throw new ApiError(res.status, `${res.status} ${res.statusText}`)
+  return res.text()
+}
+
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
   del: <T>(path: string) => request<T>('DELETE', path),
   getText,
+  postText,
 }

@@ -11,6 +11,8 @@ import Dashboard from './pages/Dashboard'
 import Library from './pages/Library'
 import Variants from './pages/Variants'
 import VariantWorkspace from './pages/VariantWorkspace'
+import TemplateStudio from './pages/TemplateStudio'
+import PresetEditor from './pages/PresetEditor'
 
 // Public root: marketing landing for visitors, redirect to the app for signed-in users.
 function RootRoute() {
@@ -44,6 +46,9 @@ export default function App() {
           <Route path="/library" element={<Library />} />
           <Route path="/variants" element={<Variants />} />
           <Route path="/variants/:id" element={<VariantWorkspace />} />
+          <Route path="/templates" element={<TemplateStudio />} />
+          <Route path="/templates/new" element={<PresetEditor />} />
+          <Route path="/templates/:id" element={<PresetEditor />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
