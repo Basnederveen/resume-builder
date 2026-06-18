@@ -2,10 +2,10 @@ namespace Rb.Contracts.Resume;
 
 // ----- Variant meta -----
 public record VariantDto(Guid Id, string Name, string? TargetRole, string? TargetCompany,
-    Guid? TemplateId, Guid? ProfileId, string? ThemeJson, string? OverrideHeadline, int SortOrder);
+    Guid? TemplateId, Guid? StylePresetId, Guid? ProfileId, string? ThemeJson, string? OverrideHeadline, int SortOrder);
 
 public record VariantInput(string Name, string? TargetRole, string? TargetCompany,
-    Guid? TemplateId, Guid? ProfileId, string? ThemeJson, string? OverrideHeadline);
+    Guid? TemplateId, Guid? StylePresetId, Guid? ProfileId, string? ThemeJson, string? OverrideHeadline);
 
 // ----- Variant composition (for the workspace tree) -----
 public record VariantItemView(Guid Id, string ItemType, Guid ItemId, bool IsIncluded,
