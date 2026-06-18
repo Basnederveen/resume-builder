@@ -12,6 +12,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
     <PackageReference Include="BCrypt.Net-Next" />
     <PackageReference Include="Microsoft.Playwright" />
+    <PackageReference Include="Anthropic" />
   </ItemGroup>
 
   <ItemGroup>

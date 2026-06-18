@@ -29,6 +29,12 @@ builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<Rb.Core.Resume.IResumeService, Rb.Data.ResumeService>();
 builder.Services.AddSingleton<Rb.Core.Resume.IPdfRenderer>(_ => new Rb.Api.Pdf.PlaywrightPdfRenderer());
 
+// --- AI (Claude) ---
+builder.Services.Configure<Rb.Api.Ai.AnthropicOptions>(
+    builder.Configuration.GetSection(Rb.Api.Ai.AnthropicOptions.SectionName));
+builder.Services.AddSingleton<Rb.Core.Ai.IClaudeClient, Rb.Api.Ai.AnthropicClaudeClient>(); // infra, like IPdfRenderer
+builder.Services.AddScoped<Rb.Core.Ai.IAiResumeService, Rb.Data.Ai.AiResumeService>();        // data-backed, like IResumeService
+
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -66,6 +72,17 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
             {
                 PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+            }));
+
+    // AI calls hit the paid Anthropic API: 20 / minute, partitioned per user (or IP).
+    options.AddPolicy("ai", httpContext =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.User.Identity?.Name
+                ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anon",
+            factory: _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
                 Window = TimeSpan.FromMinutes(1),
             }));
 });

@@ -17,5 +17,7 @@
     <PackageVersion Include="Fluid.Core" Version="2.11.1" />
     <!-- PDF rendering -->
     <PackageVersion Include="Microsoft.Playwright" Version="1.49.0" />
+    <!-- AI (Anthropic / Claude) -->
+    <PackageVersion Include="Anthropic" Version="12.29.1" />
   </ItemGroup>
 </Project>

@@ -16,6 +16,7 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
     public DbSet<ResumeVariant> ResumeVariants => Set<ResumeVariant>();
     public DbSet<ResumeVariantItem> ResumeVariantItems => Set<ResumeVariantItem>();
     public DbSet<ResumeTemplate> Templates => Set<ResumeTemplate>();
+    public DbSet<AiUsage> AiUsage => Set<AiUsage>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -69,6 +70,14 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
             e.HasKey(x => x.Id);
             e.Property(x => x.Name).IsRequired().HasMaxLength(120);
             e.HasIndex(x => x.UserId);
+        });
+
+        ConfigureOwned<AiUsage>(b);
+        b.Entity<AiUsage>(e =>
+        {
+            e.Property(x => x.Feature).IsRequired().HasMaxLength(32);
+            e.Property(x => x.Model).IsRequired().HasMaxLength(64);
+            e.HasIndex(x => new { x.UserId, x.CreatedAt });
         });
 
         base.OnModelCreating(b);

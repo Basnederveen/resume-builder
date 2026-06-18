@@ -2,14 +2,15 @@ import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, Divider,
-  IconButton, MenuItem, Paper, Stack, TextField, Tooltip, Typography,
+  Alert, Box, Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
+  Divider, Drawer, IconButton, MenuItem, Paper, Stack, TextField, Tooltip, Typography,
 } from '@mui/material'
-import { ArrowBack, Edit, PictureAsPdf } from '@mui/icons-material'
+import { ArrowBack, AutoAwesome, Chat as ChatIcon, Close, Edit, PictureAsPdf, Send } from '@mui/icons-material'
 import { variantsApi, templatesApi, type VariantItemView } from '../lib/variants'
+import { aiApi, type AiChatTurn, type TailoredItem } from '../lib/ai'
 import { profilesApi } from '../lib/library'
 import type { Profile } from '../lib/types'
-import { getToken } from '../lib/api'
+import { getToken, ApiError } from '../lib/api'
 
 export default function VariantWorkspace() {
   const { id = '' } = useParams()
@@ -23,6 +24,13 @@ export default function VariantWorkspace() {
 
   const [editItem, setEditItem] = useState<VariantItemView | null>(null)
   const [override, setOverride] = useState('')
+
+  // AI: "tailor all" review dialog + assistant chat panel
+  const [tailorResults, setTailorResults] = useState<TailoredItem[] | null>(null)
+  const [chatOpen, setChatOpen] = useState(false)
+  const [chatMsgs, setChatMsgs] = useState<AiChatTurn[]>([])
+  const [chatInput, setChatInput] = useState('')
+  const [chatBusy, setChatBusy] = useState(false)
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['variant', id] })
@@ -55,6 +63,23 @@ export default function VariantWorkspace() {
     onSuccess: refresh,
   })
 
+  // AI: suggest a rewrite for the line currently open in the tailor dialog.
+  const suggestLine = useMutation({
+    mutationFn: (text: string) => aiApi.tailorLine(id, text),
+    onSuccess: (d) => setOverride(d.suggestion),
+  })
+  // AI: rewrite every included bullet, then review/apply.
+  const tailorAll = useMutation({
+    mutationFn: () => aiApi.tailorVariant(id),
+    onSuccess: (d) => setTailorResults(d.items),
+  })
+  // Apply a single suggestion (from the review dialog) as a variant override.
+  const applyOverride = useMutation({
+    mutationFn: (vars: { itemId: string; text: string }) =>
+      variantsApi.updateItem(id, vars.itemId, { overrideText: vars.text }),
+    onSuccess: refresh,
+  })
+
   if (detailQ.isLoading) return <Typography color="text.secondary">Loading…</Typography>
   if (!detailQ.data) return <Typography color="error">Variant not found.</Typography>
   const v = detailQ.data.variant
@@ -68,6 +93,25 @@ export default function VariantWorkspace() {
   function openOverride(item: VariantItemView) {
     setEditItem(item)
     setOverride(item.overrideText ?? item.sourceText ?? '')
+    suggestLine.reset()
+  }
+
+  async function sendChat() {
+    const text = chatInput.trim()
+    if (!text || chatBusy) return
+    const next: AiChatTurn[] = [...chatMsgs, { role: 'user', content: text }]
+    setChatMsgs(next)
+    setChatInput('')
+    setChatBusy(true)
+    try {
+      const r = await aiApi.chat(id, next)
+      setChatMsgs([...next, { role: 'assistant', content: r.reply }])
+    } catch (e) {
+      const msg = e instanceof ApiError ? e.message : 'Something went wrong'
+      setChatMsgs([...next, { role: 'assistant', content: `⚠️ ${msg}` }])
+    } finally {
+      setChatBusy(false)
+    }
   }
 
   function ItemRow({ item, indent = false, canEdit = false }:
@@ -123,10 +167,21 @@ export default function VariantWorkspace() {
           {(templatesQ.data ?? []).map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
         </TextField>
         <Box flexGrow={1} />
+        <Button startIcon={tailorAll.isPending ? <CircularProgress size={16} /> : <AutoAwesome />}
+          onClick={() => tailorAll.mutate()} disabled={tailorAll.isPending}>
+          {tailorAll.isPending ? 'Tailoring…' : 'Tailor all with AI'}
+        </Button>
+        <Button startIcon={<ChatIcon />} onClick={() => setChatOpen(true)}>Assistant</Button>
         <Button startIcon={<PictureAsPdf />} variant="contained" href={pdfHref} target="_blank" rel="noopener">
           Export PDF
         </Button>
       </Stack>
+
+      {tailorAll.isError && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {(tailorAll.error as ApiError)?.message ?? 'AI request failed'}
+        </Alert>
+      )}
 
       <Box display="grid" gridTemplateColumns="380px 1fr" gap={2} alignItems="start">
         <Paper variant="outlined" sx={{ p: 2, maxHeight: '80vh', overflow: 'auto' }}>
@@ -185,6 +240,7 @@ export default function VariantWorkspace() {
         </Paper>
       </Box>
 
+      {/* Tailor a single line */}
       <Dialog open={!!editItem} onClose={() => setEditItem(null)} fullWidth maxWidth="sm">
         <DialogTitle>Tailor this line</DialogTitle>
         <DialogContent>
@@ -195,6 +251,22 @@ export default function VariantWorkspace() {
           <Divider sx={{ my: 1 }} />
           <TextField label="This variant" fullWidth multiline minRows={2}
             value={override} onChange={(e) => setOverride(e.target.value)} />
+          <Stack direction="row" alignItems="center" spacing={1} mt={1}>
+            <Button size="small"
+              startIcon={suggestLine.isPending ? <CircularProgress size={14} /> : <AutoAwesome />}
+              disabled={suggestLine.isPending}
+              onClick={() => suggestLine.mutate(override || editItem?.sourceText || '')}>
+              {suggestLine.isPending ? 'Thinking…' : 'Suggest with AI'}
+            </Button>
+            <Typography variant="caption" color="text.secondary">
+              Tailored for {v.targetRole || 'your target role'}
+            </Typography>
+          </Stack>
+          {suggestLine.isError && (
+            <Alert severity="error" sx={{ mt: 1 }}>
+              {(suggestLine.error as ApiError)?.message ?? 'AI request failed'}
+            </Alert>
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => saveOverride.mutate({ itemId: editItem!.id, text: '' })}>Reset to master</Button>
@@ -205,6 +277,79 @@ export default function VariantWorkspace() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Review AI suggestions for the whole variant */}
+      <Dialog open={!!tailorResults} onClose={() => setTailorResults(null)} fullWidth maxWidth="md">
+        <DialogTitle>AI suggestions</DialogTitle>
+        <DialogContent>
+          {tailorResults?.length === 0 && (
+            <Typography color="text.secondary">No bullets to tailor in this variant.</Typography>
+          )}
+          <Stack spacing={2}>
+            {(tailorResults ?? []).map((t) => (
+              <Paper key={t.variantItemId} variant="outlined" sx={{ p: 1.5 }}>
+                <Typography variant="caption" color="text.secondary">Current</Typography>
+                <Typography variant="body2" sx={{ mb: 1 }}>{t.original}</Typography>
+                <Typography variant="caption" color="primary">Suggested</Typography>
+                <Typography variant="body2" sx={{ mb: 1 }}>{t.suggestion}</Typography>
+                <Stack direction="row" justifyContent="flex-end">
+                  <Button size="small" variant="contained"
+                    onClick={() => {
+                      applyOverride.mutate({ itemId: t.variantItemId, text: t.suggestion })
+                      setTailorResults((cur) => cur?.filter((x) => x.variantItemId !== t.variantItemId) ?? null)
+                    }}>
+                    Apply
+                  </Button>
+                </Stack>
+              </Paper>
+            ))}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => {
+            (tailorResults ?? []).forEach((t) => applyOverride.mutate({ itemId: t.variantItemId, text: t.suggestion }))
+            setTailorResults(null)
+          }} disabled={!tailorResults?.length}>
+            Apply all
+          </Button>
+          <Box flexGrow={1} />
+          <Button onClick={() => setTailorResults(null)}>Close</Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Assistant chat */}
+      <Drawer anchor="right" open={chatOpen} onClose={() => setChatOpen(false)}
+        PaperProps={{ sx: { width: 420, p: 2, display: 'flex', flexDirection: 'column' } }}>
+        <Stack direction="row" alignItems="center" mb={1}>
+          <Typography variant="h6" flexGrow={1}>Resume assistant</Typography>
+          <IconButton onClick={() => setChatOpen(false)}><Close /></IconButton>
+        </Stack>
+        <Typography variant="caption" color="text.secondary" mb={1}>
+          Ask about tailoring “{v.name}” for {v.targetRole || 'your target role'}.
+        </Typography>
+        <Box sx={{ flexGrow: 1, overflow: 'auto', my: 1 }}>
+          {chatMsgs.length === 0 && (
+            <Typography variant="body2" color="text.secondary">
+              e.g. “How do I make this stronger for a senior role?”
+            </Typography>
+          )}
+          <Stack spacing={1}>
+            {chatMsgs.map((m, i) => (
+              <Paper key={i} variant="outlined"
+                sx={{ p: 1, bgcolor: m.role === 'user' ? 'primary.50' : 'grey.50', alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '90%' }}>
+                <Typography variant="body2" whiteSpace="pre-wrap">{m.content}</Typography>
+              </Paper>
+            ))}
+            {chatBusy && <CircularProgress size={18} />}
+          </Stack>
+        </Box>
+        <Stack direction="row" spacing={1}>
+          <TextField fullWidth size="small" placeholder="Ask the assistant…"
+            value={chatInput} onChange={(e) => setChatInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat() } }} />
+          <IconButton color="primary" onClick={sendChat} disabled={chatBusy || !chatInput.trim()}><Send /></IconButton>
+        </Stack>
+      </Drawer>
     </Box>
   )
 }
