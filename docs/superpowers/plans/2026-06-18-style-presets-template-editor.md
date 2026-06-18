@@ -61,7 +61,7 @@ Flat string map → CSS vars. All optional; templates use `var(--key, <today's d
 | `sidebar-tx` | two-col sidebar text | `#cdd6dd` |
 | `font-heading` | heading font stack | `Georgia, serif` |
 | `font-body` | body font stack | `Inter, sans-serif` |
-| `font-size` | base body size | `10.5pt` |
+| `font-scale` | text-size multiplier (CSS `zoom` on page) | `1.08` |
 | `section-gap` | gap between sections | `18px` |
 | `line-height` | body line height | `1.45` |
 | `page-margin` | page padding | `40px` |
@@ -216,7 +216,7 @@ public void System_templates_reference_font_and_spacing_vars()
 
 - [ ] **Step 2: Run, verify fail.**
 
-- [ ] **Step 3: Implement** — in each template's CSS, replace hard-coded font-family/body/section spacing/line-height/margins with `var(--key, <existing value>)`. The fallback must equal the current literal so un-themed output is unchanged. Add `body { font-family: var(--font-body, Inter, sans-serif); font-size: var(--font-size, <current>); line-height: var(--line-height, <current>); }`, headings → `var(--font-heading, ...)`, section spacing → `var(--section-gap, ...)`, page padding → `var(--page-margin, ...)`.
+- [ ] **Step 3: Implement** — in each template's CSS, replace hard-coded font-family/scale/section spacing/line-height/margins with `var(--key, <existing value>)`. The fallback must equal the current literal so un-themed output is unchanged. Add `body { font-family: var(--font-body, Inter, sans-serif); }`, page container → `zoom: var(--font-scale, 1)`, copy line-heights → `var(--line-height, <current>)`, headings → `var(--font-heading, ...)`, section spacing → `var(--section-gap, ...)`, page padding → `var(--page-margin, ...)`.
 
 - [ ] **Step 4: Run, verify pass** (and existing renderer/snapshot tests still pass).
 
