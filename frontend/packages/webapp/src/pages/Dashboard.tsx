@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Card, CardContent, Chip, Stack, Typography } from '@mui/material'
-import { apiGet } from '../lib/api'
+import { api } from '../lib/api'
 
 interface PingResponse {
   message: string
@@ -10,7 +10,7 @@ interface PingResponse {
 export default function Dashboard() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ['ping'],
-    queryFn: () => apiGet<PingResponse>('/api/v1/ping'),
+    queryFn: () => api.get<PingResponse>('/api/v1/ping'),
   })
 
   return (

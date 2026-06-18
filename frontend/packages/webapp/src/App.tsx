@@ -1,23 +1,42 @@
+import { useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { Box, AppBar, Toolbar, Typography, Container } from '@mui/material'
+import { Box, CircularProgress } from '@mui/material'
+import { useAuth } from './auth/authStore'
+import AppLayout from './components/AppLayout'
+import ProtectedRoute from './components/ProtectedRoute'
+import Login from './pages/Login'
+import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
+import Library from './pages/Library'
+import Variants from './pages/Variants'
 
 export default function App() {
+  const { initialized, loadMe } = useAuth()
+
+  useEffect(() => {
+    void loadMe()
+  }, [loadMe])
+
+  if (!initialized) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', mt: 10 }}>
+        <CircularProgress />
+      </Box>
+    )
+  }
+
   return (
-    <Box sx={{ minHeight: '100vh' }}>
-      <AppBar position="static" elevation={0} color="primary">
-        <Toolbar>
-          <Typography variant="h6" fontWeight={700}>
-            ResumeBuilder
-          </Typography>
-        </Toolbar>
-      </AppBar>
-      <Container maxWidth="lg" sx={{ py: 4 }}>
-        <Routes>
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
           <Route path="/" element={<Dashboard />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Container>
-    </Box>
+          <Route path="/library" element={<Library />} />
+          <Route path="/variants" element={<Variants />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
