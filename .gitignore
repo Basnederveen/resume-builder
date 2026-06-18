@@ -29,3 +29,6 @@ Thumbs.db
 # ---- Misc ----
 *.log
 .idea/
+
+# Claude Code local worktrees/state
+.claude/
