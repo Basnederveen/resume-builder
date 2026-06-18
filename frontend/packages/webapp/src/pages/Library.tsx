@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Box, Tab, Tabs, Typography } from '@mui/material'
 import CrudSection from '../components/CrudSection'
+import OwnerBulletsSection from '../components/OwnerBulletsSection'
 import BulletsSection from '../components/BulletsSection'
 import {
   profilesApi, experiencesApi, projectsApi, educationApi, skillsApi, tagsApi, type Crud,
@@ -44,8 +45,8 @@ export default function Library() {
       )}
 
       {tab === 1 && (
-        <CrudSection<Experience>
-          title="Experience" queryKey="experiences" api={asCrud(experiencesApi)}
+        <OwnerBulletsSection<Experience>
+          title="Experience" ownerType="Experience" queryKey="experiences" api={asCrud(experiencesApi)}
           primary={(e) => `${e.role} · ${e.company}`}
           secondary={(e) => [e.location, fmtRange(e.startDate, e.endDate)].filter(Boolean).join('  ·  ')}
           fields={[
@@ -60,8 +61,8 @@ export default function Library() {
       )}
 
       {tab === 2 && (
-        <CrudSection<Project>
-          title="Project" queryKey="projects" api={asCrud(projectsApi)}
+        <OwnerBulletsSection<Project>
+          title="Project" ownerType="Project" queryKey="projects" api={asCrud(projectsApi)}
           primary={(p) => p.name}
           secondary={(p) => [p.client, fmtRange(p.startDate, p.endDate)].filter(Boolean).join('  ·  ')}
           fields={[
