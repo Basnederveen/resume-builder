@@ -8,6 +8,7 @@ import {
 import { ArrowBack, AutoAwesome, Chat as ChatIcon, Close, Edit, PictureAsPdf, Send } from '@mui/icons-material'
 import { variantsApi, templatesApi, type VariantItemView } from '../lib/variants'
 import { aiApi, type AiChatTurn, type TailoredItem } from '../lib/ai'
+import { stylesApi } from '../lib/styles'
 import { profilesApi } from '../lib/library'
 import type { Profile } from '../lib/types'
 import { getToken, ApiError } from '../lib/api'
@@ -22,6 +23,7 @@ export default function VariantWorkspace() {
   const detailQ = useQuery({ queryKey: ['variant', id], queryFn: () => variantsApi.get(id) })
   const renderQ = useQuery({ queryKey: ['variant-render', id], queryFn: () => variantsApi.render(id) })
   const templatesQ = useQuery({ queryKey: ['templates'], queryFn: templatesApi.list })
+  const stylesQ = useQuery({ queryKey: ['styles'], queryFn: stylesApi.list })
   const profilesQ = useQuery({ queryKey: ['profiles'], queryFn: () => profilesApi.list() as Promise<Profile[]> })
 
   const [editItem, setEditItem] = useState<VariantItemView | null>(null)
@@ -54,12 +56,13 @@ export default function VariantWorkspace() {
     onSuccess: () => { refresh(); setEditItem(null) },
   })
   const saveMeta = useMutation({
-    mutationFn: (patch: Partial<{ name: string; targetRole: string; templateId: string; profileId: string }>) => {
+    mutationFn: (patch: Partial<{ name: string; targetRole: string; templateId: string; profileId: string; stylePresetId: string | null }>) => {
       const v = detailQ.data!.variant
       return variantsApi.update(id, {
         name: patch.name ?? v.name,
         targetRole: patch.targetRole ?? v.targetRole,
         templateId: patch.templateId ?? v.templateId,
+        stylePresetId: 'stylePresetId' in patch ? patch.stylePresetId : v.stylePresetId,
         profileId: patch.profileId ?? v.profileId,
         themeJson: v.themeJson,
         overrideHeadline: v.overrideHeadline,
@@ -172,11 +175,20 @@ export default function VariantWorkspace() {
             onChange={(e) => saveMeta.mutate({ profileId: e.target.value })}>
             {(profilesQ.data ?? []).map((p) => <MenuItem key={p.id} value={p.id}>{p.label}</MenuItem>)}
           </TextField>
-          <TextField size="small" select label="Template" sx={{ minWidth: 180 }}
-            value={v.templateId ?? (templatesQ.data?.[0]?.id ?? '')}
-            onChange={(e) => saveMeta.mutate({ templateId: e.target.value })}>
-            {(templatesQ.data ?? []).map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
+          <TextField size="small" select label="Style" sx={{ minWidth: 180 }}
+            value={v.stylePresetId ?? ''}
+            onChange={(e) => saveMeta.mutate({ stylePresetId: e.target.value || null })}
+            helperText={v.stylePresetId ? 'Style controls the layout' : undefined}>
+            <MenuItem value=""><em>None (pick a layout)</em></MenuItem>
+            {(stylesQ.data ?? []).map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
           </TextField>
+          {!v.stylePresetId && (
+            <TextField size="small" select label="Layout" sx={{ minWidth: 180 }}
+              value={v.templateId ?? (templatesQ.data?.[0]?.id ?? '')}
+              onChange={(e) => saveMeta.mutate({ templateId: e.target.value })}>
+              {(templatesQ.data ?? []).map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
+            </TextField>
+          )}
           <Box flexGrow={1} />
           <Button startIcon={tailorAll.isPending ? <CircularProgress size={16} /> : <AutoAwesome />}
             onClick={() => tailorAll.mutate()} disabled={tailorAll.isPending}>

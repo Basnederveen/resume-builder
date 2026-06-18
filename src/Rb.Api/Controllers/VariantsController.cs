@@ -33,6 +33,7 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
             TargetRole = input.TargetRole,
             TargetCompany = input.TargetCompany,
             TemplateId = input.TemplateId,
+            StylePresetId = input.StylePresetId,
             ProfileId = input.ProfileId ?? await db.Profiles.Where(p => p.UserId == me.UserId)
                 .OrderBy(p => p.SortOrder).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(),
             ThemeJson = input.ThemeJson,
@@ -102,6 +103,7 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
         v.TargetRole = input.TargetRole;
         v.TargetCompany = input.TargetCompany;
         v.TemplateId = input.TemplateId;
+        v.StylePresetId = input.StylePresetId;
         v.ProfileId = input.ProfileId;
         v.ThemeJson = input.ThemeJson;
         v.OverrideHeadline = input.OverrideHeadline;
@@ -187,5 +189,5 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
     private static string Truncate(string s) => s.Length <= 80 ? s : s[..77] + "…";
 
     private static VariantDto ToDto(ResumeVariant v) => new(
-        v.Id, v.Name, v.TargetRole, v.TargetCompany, v.TemplateId, v.ProfileId, v.ThemeJson, v.OverrideHeadline, v.SortOrder);
+        v.Id, v.Name, v.TargetRole, v.TargetCompany, v.TemplateId, v.StylePresetId, v.ProfileId, v.ThemeJson, v.OverrideHeadline, v.SortOrder);
 }

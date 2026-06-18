@@ -20,13 +20,28 @@ public sealed class ResumeService(ResumeDbContext db) : IResumeService
 
         var resolved = await ResolveAsync(userId, variant, ct);
 
-        var template = variant.TemplateId is { } tid
+        // A linked style preset governs both the layout and the theme (live link). When absent,
+        // fall back to the variant's own template + theme — unchanged from before this feature.
+        var effectiveTemplateId = variant.TemplateId;
+        var effectiveThemeJson = variant.ThemeJson;
+        if (variant.StylePresetId is { } presetId)
+        {
+            var preset = await db.StylePresets
+                .FirstOrDefaultAsync(p => p.Id == presetId && p.UserId == userId, ct);
+            if (preset is not null)
+            {
+                effectiveTemplateId = preset.BaseTemplateId;
+                effectiveThemeJson = preset.ThemeJson;
+            }
+        }
+
+        var template = effectiveTemplateId is { } tid
             ? await db.Templates.FirstOrDefaultAsync(t => t.Id == tid && (t.UserId == null || t.UserId == userId), ct)
             : null;
         template ??= await db.Templates.FirstOrDefaultAsync(t => t.Id == SystemTemplates.DefaultId, ct)
                      ?? SystemTemplates.Default();
 
-        return TemplateRenderer.Render(template.Html, template.Css, resolved, variant.ThemeJson);
+        return TemplateRenderer.Render(template.Html, template.Css, resolved, effectiveThemeJson);
     }
 
     private Task<ResumeVariant?> LoadVariantAsync(Guid userId, Guid variantId, CancellationToken ct) =>

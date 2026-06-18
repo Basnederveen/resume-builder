@@ -12,6 +12,7 @@ const navItems = [
   { label: 'Dashboard', to: '/dashboard' },
   { label: 'Career Library', to: '/library' },
   { label: 'Resume Variants', to: '/variants' },
+  { label: 'Templates', to: '/templates' },
   { label: 'Billing', to: '/billing' },
 ]
 

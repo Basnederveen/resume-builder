@@ -31,13 +31,16 @@ public static class TemplateRenderer
 
         var context = new TemplateContext(model, Options);
         var body = template.Render(context);
-        var themeCss = BuildThemeCss(themeJson);
+        var vars = ParseTheme(themeJson);
+        var themeCss = BuildThemeCss(vars);
+        var fontLinks = BuildFontLinks(vars);
 
         return $"""
             <!doctype html>
             <html lang="en">
             <head>
             <meta charset="utf-8">
+            {fontLinks}
             <style>
             {themeCss}
             {css}
@@ -50,19 +53,32 @@ public static class TemplateRenderer
             """;
     }
 
-    private static string BuildThemeCss(string? themeJson)
+    private static Dictionary<string, string>? ParseTheme(string? themeJson)
     {
-        if (string.IsNullOrWhiteSpace(themeJson)) return string.Empty;
+        if (string.IsNullOrWhiteSpace(themeJson)) return null;
         try
         {
             var vars = JsonSerializer.Deserialize<Dictionary<string, string>>(themeJson);
-            if (vars is null || vars.Count == 0) return string.Empty;
-            var decls = string.Join(" ", vars.Select(kv => $"--{kv.Key}: {kv.Value};"));
-            return $":root {{ {decls} }}";
+            return vars is { Count: > 0 } ? vars : null;
         }
         catch (JsonException)
         {
-            return string.Empty;
+            return null;
         }
+    }
+
+    private static string BuildThemeCss(Dictionary<string, string>? vars)
+    {
+        if (vars is null) return string.Empty;
+        var decls = string.Join(" ", vars.Select(kv => $"--{kv.Key}: {kv.Value};"));
+        return $":root {{ {decls} }}";
+    }
+
+    private static string BuildFontLinks(Dictionary<string, string>? vars)
+    {
+        if (vars is null) return string.Empty;
+        var stacks = new[] { "font-heading", "font-body" }
+            .Select(k => vars.TryGetValue(k, out var v) ? v : null);
+        return FontCatalog.GoogleLinksFor(stacks);
     }
 }

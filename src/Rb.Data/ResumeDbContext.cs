@@ -25,6 +25,9 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
     public DbSet<PaymentEvent> PaymentEvents => Set<PaymentEvent>();
     public DbSet<CreditPurchase> CreditPurchases => Set<CreditPurchase>();
 
+    // --- Style presets (template editor) ---
+    public DbSet<StylePreset> StylePresets => Set<StylePreset>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<User>(e =>
@@ -130,6 +133,9 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
             e.Property(x => x.Model).IsRequired().HasMaxLength(64);
             e.HasIndex(x => new { x.UserId, x.CreatedAt });
         });
+
+        ConfigureOwned<StylePreset>(b);
+        b.Entity<StylePreset>(e => e.Property(x => x.Name).IsRequired().HasMaxLength(120));
 
         base.OnModelCreating(b);
     }
