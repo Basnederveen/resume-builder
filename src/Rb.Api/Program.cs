@@ -38,6 +38,12 @@ builder.Services.AddScoped<IEntitlementService, Rb.Data.Billing.EntitlementServi
 builder.Services.AddScoped<IPaymentReturnUrlValidator, PaymentReturnUrlValidator>();
 builder.Services.AddScoped<IPaymentProvider, MolliePaymentProvider>(); // swap to a Stripe provider here later
 
+// --- AI (Claude) ---
+builder.Services.Configure<Rb.Api.Ai.AnthropicOptions>(
+    builder.Configuration.GetSection(Rb.Api.Ai.AnthropicOptions.SectionName));
+builder.Services.AddSingleton<Rb.Core.Ai.IClaudeClient, Rb.Api.Ai.AnthropicClaudeClient>(); // infra, like IPdfRenderer
+builder.Services.AddScoped<Rb.Core.Ai.IAiResumeService, Rb.Data.Ai.AiResumeService>();        // data-backed, like IResumeService
+
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -78,7 +84,7 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(1),
             }));
 
-    // Protect the (future, billable) AI endpoints: 20 / minute per user (or IP).
+    // AI calls hit the paid Anthropic API: 20 / minute, partitioned per user (or IP).
     options.AddPolicy("ai", httpContext =>
         System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: httpContext.User.Identity?.Name

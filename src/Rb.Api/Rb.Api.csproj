@@ -13,6 +13,7 @@
     <PackageReference Include="BCrypt.Net-Next" />
     <PackageReference Include="Microsoft.Playwright" />
     <PackageReference Include="Mollie.Api" />
+    <PackageReference Include="Anthropic" />
   </ItemGroup>
 
   <ItemGroup>

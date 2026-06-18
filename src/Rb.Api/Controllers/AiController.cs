@@ -2,61 +2,53 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Rb.Contracts.Ai;
+using Rb.Core.Ai;
 using Rb.Core.Auth;
-using Rb.Core.Billing;
 
 namespace Rb.Api.Controllers;
 
-/// <summary>
-/// AI features (paid). STUBBED for now: endpoints exist, are gated, and return mock data.
-/// Replace the stub bodies with Anthropic Claude calls (model "claude-opus-4-8") when un-stubbing.
-/// </summary>
 [Authorize]
 [ApiController]
-[Route("api/v1/ai")]
 [EnableRateLimiting("ai")]
-public sealed class AiController(
-    IEntitlementService entitlements,
-    ICurrentUser me,
-    ILogger<AiController> logger) : ControllerBase
+[Route("api/v1/ai")]
+public sealed class AiController(ICurrentUser me, IAiResumeService ai) : ControllerBase
 {
-    private const string StubModel = "stub";
-
-    [HttpPost("craft-section")]
-    public async Task<ActionResult<CraftSectionResponse>> CraftSection(CraftSectionRequest req)
+    /// Rewrite one resume line for the variant's target role/company. Suggestion only —
+    /// the client applies it via PUT api/v1/variants/{id}/items/{itemId}.
+    [HttpPost("variants/{id:guid}/tailor-line")]
+    public async Task<ActionResult<TailorLineResponse>> TailorLine(Guid id, TailorLineRequest req, CancellationToken ct)
     {
-        if (!await entitlements.CanUseAiAsync(me.UserId))
-            return PaymentRequired("AI features require an active subscription or AI credits.");
-
-        // TODO(claude): replace with an Anthropic Claude call (model "claude-opus-4-8").
-        //   Build a prompt from req.Kind / req.CurrentText / req.JobDescription / req.Tone,
-        //   call the LLM, and map the completion to DraftText. Spend the credit only after success.
-        var draft = $"[STUB] Rewritten {req.Kind}: {req.CurrentText}".Trim();
-
-        if (!await entitlements.TrySpendAiUseAsync(me.UserId))
-            return PaymentRequired("No remaining AI credits.");
-
-        logger.LogInformation("Served stubbed craft-section for user {UserId}", me.UserId);
-        return Ok(new CraftSectionResponse(draft, StubModel, Stubbed: true));
+        if (string.IsNullOrWhiteSpace(req.Text)) return BadRequest(new { error = "Text is required." });
+        var r = await ai.TailorLineAsync(me.UserId, id, req, ct);
+        return r is null ? NotFound() : Ok(r);
     }
 
-    [HttpPost("generate-from-jd")]
-    public async Task<ActionResult<GenerateFromJdResponse>> GenerateFromJd(GenerateFromJdRequest req)
+    /// Rewrite every included bullet in the variant. Suggestions only; client applies selectively.
+    [HttpPost("variants/{id:guid}/tailor")]
+    public async Task<ActionResult<TailorVariantResponse>> TailorVariant(Guid id, CancellationToken ct)
     {
-        if (!await entitlements.CanUseAiAsync(me.UserId))
-            return PaymentRequired("AI features require an active subscription or AI credits.");
-
-        // TODO(claude): generate a tailored resume from the user's library + req.JobDescription
-        //   via Anthropic Claude (model "claude-opus-4-8"). Spend the credit only after success.
-        var markdown = $"# [STUB] Generated resume\n\nTailored to: {req.TargetRole ?? "the role"}\n";
-
-        if (!await entitlements.TrySpendAiUseAsync(me.UserId))
-            return PaymentRequired("No remaining AI credits.");
-
-        logger.LogInformation("Served stubbed generate-from-jd for user {UserId}", me.UserId);
-        return Ok(new GenerateFromJdResponse(markdown, new[] { "stub highlight" }, StubModel, Stubbed: true));
+        var r = await ai.TailorVariantAsync(me.UserId, id, ct);
+        return r is null ? NotFound() : Ok(r);
     }
 
-    private ObjectResult PaymentRequired(string message) =>
-        StatusCode(StatusCodes.Status402PaymentRequired, new { error = message });
+    /// Chat with an assistant about this variant. Stateless — send the full history each call.
+    [HttpPost("variants/{id:guid}/chat")]
+    public async Task<ActionResult<AiChatResponse>> Chat(Guid id, AiChatRequest req, CancellationToken ct)
+    {
+        var r = await ai.ChatAsync(me.UserId, id, req, ct);
+        return r is null ? NotFound() : Ok(r);
+    }
+
+    /// Create a new variant tailored to a pasted job description.
+    [HttpPost("variants/from-job")]
+    public async Task<ActionResult<CreateFromJobResponse>> CreateFromJob(CreateFromJobRequest req, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(req.JobDescription)) return BadRequest(new { error = "JobDescription is required." });
+        return Ok(await ai.CreateVariantFromJobAsync(me.UserId, req, ct));
+    }
+
+    /// Per-user token usage totals.
+    [HttpGet("usage")]
+    public async Task<ActionResult<AiUsageSummary>> Usage(CancellationToken ct) =>
+        Ok(await ai.GetUsageAsync(me.UserId, ct));
 }

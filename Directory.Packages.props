@@ -19,5 +19,7 @@
     <PackageVersion Include="Microsoft.Playwright" Version="1.49.0" />
     <!-- Payments (Mollie) -->
     <PackageVersion Include="Mollie.Api" Version="3.5.0" />
+    <!-- AI (Anthropic / Claude) -->
+    <PackageVersion Include="Anthropic" Version="12.29.1" />
   </ItemGroup>
 </Project>
