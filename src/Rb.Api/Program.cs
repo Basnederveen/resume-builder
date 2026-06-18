@@ -118,6 +118,12 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<ResumeDbContext>();
     await db.Database.MigrateAsync();
     await Rb.Data.DbSeeder.SeedAsync(db);
+
+    if (app.Environment.IsDevelopment())
+    {
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+        await Rb.Api.DevDataSeeder.SeedAsync(db, hasher);
+    }
 }
 
 app.UseAuthentication();
