@@ -4,15 +4,9 @@ import {
   Box, Button, Card, CardActionArea, CardContent, Chip, Stack, Typography,
 } from '@mui/material'
 import { LibraryBooks, Description, ArrowForward } from '@mui/icons-material'
-import { api } from '../lib/api'
 import { variantsApi } from '../lib/variants'
 import { useAuth } from '../auth/authStore'
 import PageHeader from '../components/PageHeader'
-
-interface PingResponse {
-  message: string
-  service: string
-}
 
 const actions = [
   {
@@ -31,7 +25,6 @@ const actions = [
 
 export default function Dashboard() {
   const user = useAuth((s) => s.user)
-  const ping = useQuery({ queryKey: ['ping'], queryFn: () => api.get<PingResponse>('/api/v1/ping') })
   const variants = useQuery({ queryKey: ['variants'], queryFn: variantsApi.list })
 
   const firstName = (user?.fullName || '').trim().split(/\s+/)[0]
@@ -80,15 +73,6 @@ export default function Dashboard() {
           </Card>
         ))}
       </Box>
-
-      <Stack direction="row" spacing={1} alignItems="center">
-        <Chip
-          size="small"
-          color={ping.isError ? 'error' : ping.data ? 'success' : 'default'}
-          label={ping.isError ? 'API offline' : ping.data ? 'API connected' : 'Checking…'}
-        />
-        {ping.data && <Typography variant="caption" color="text.secondary">{ping.data.service}</Typography>}
-      </Stack>
     </Box>
   )
 }

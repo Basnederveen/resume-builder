@@ -4,6 +4,7 @@ import { api } from './api'
 export interface Crud<T, TInput> {
   base: string
   list: () => Promise<T[]>
+  get: (id: string) => Promise<T>
   create: (input: TInput) => Promise<T>
   update: (id: string, input: TInput) => Promise<T>
   remove: (id: string) => Promise<void>
@@ -13,6 +14,7 @@ export function crud<T, TInput>(base: string): Crud<T, TInput> {
   return {
     base,
     list: () => api.get<T[]>(base),
+    get: (id) => api.get<T>(`${base}/${id}`),
     create: (input) => api.post<T>(base, input),
     update: (id, input) => api.put<T>(`${base}/${id}`, input),
     remove: (id) => api.del<void>(`${base}/${id}`),

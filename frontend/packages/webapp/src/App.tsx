@@ -9,6 +9,7 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import Library from './pages/Library'
+import OwnerDetailPage from './pages/OwnerDetailPage'
 import Variants from './pages/Variants'
 import VariantWorkspace from './pages/VariantWorkspace'
 
@@ -42,6 +43,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/library" element={<Library />} />
+          <Route path="/library/:type/:id" element={<OwnerDetailPage />} />
           <Route path="/variants" element={<Variants />} />
           <Route path="/variants/:id" element={<VariantWorkspace />} />
         </Route>

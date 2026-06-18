@@ -1,16 +1,12 @@
 import { useState } from 'react'
 import { Box, Tab, Tabs } from '@mui/material'
 import CrudSection from '../components/CrudSection'
-import OwnerBulletsSection from '../components/OwnerBulletsSection'
+import OwnerListSection from '../components/OwnerListSection'
 import BulletsSection from '../components/BulletsSection'
 import PageHeader from '../components/PageHeader'
-import {
-  profilesApi, experiencesApi, projectsApi, educationApi, skillsApi, tagsApi, type Crud,
-} from '../lib/library'
-import type { Profile, Experience, Project, Education, Skill, Tag } from '../lib/types'
-
-const fmtRange = (s?: string | null, e?: string | null) =>
-  s || e ? `${s?.slice(0, 7) ?? '?'} – ${e?.slice(0, 7) ?? 'present'}` : ''
+import { profilesApi, skillsApi, tagsApi, type Crud } from '../lib/library'
+import { ownerConfigs } from '../lib/ownerConfig'
+import type { Profile, Skill, Tag } from '../lib/types'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const asCrud = (c: Crud<any, any>) => c as Crud<any, Record<string, unknown>>
@@ -48,53 +44,9 @@ export default function Library() {
         />
       )}
 
-      {tab === 1 && (
-        <OwnerBulletsSection<Experience>
-          title="Experience" ownerType="Experience" queryKey="experiences" api={asCrud(experiencesApi)}
-          primary={(e) => `${e.role} · ${e.company}`}
-          secondary={(e) => [e.location, fmtRange(e.startDate, e.endDate)].filter(Boolean).join('  ·  ')}
-          fields={[
-            { name: 'role', label: 'Role', required: true },
-            { name: 'company', label: 'Company', required: true },
-            { name: 'location', label: 'Location' },
-            { name: 'employmentType', label: 'Employment type' },
-            { name: 'startDate', label: 'Start', type: 'date' },
-            { name: 'endDate', label: 'End', type: 'date' },
-          ]}
-        />
-      )}
-
-      {tab === 2 && (
-        <OwnerBulletsSection<Project>
-          title="Project" ownerType="Project" queryKey="projects" api={asCrud(projectsApi)}
-          primary={(p) => p.name}
-          secondary={(p) => [p.client, fmtRange(p.startDate, p.endDate)].filter(Boolean).join('  ·  ')}
-          fields={[
-            { name: 'name', label: 'Name', required: true },
-            { name: 'client', label: 'Client' },
-            { name: 'url', label: 'URL' },
-            { name: 'startDate', label: 'Start', type: 'date' },
-            { name: 'endDate', label: 'End', type: 'date' },
-            { name: 'summary', label: 'Summary', type: 'multiline' },
-          ]}
-        />
-      )}
-
-      {tab === 3 && (
-        <CrudSection<Education>
-          title="Education" queryKey="education" api={asCrud(educationApi)}
-          primary={(e) => e.school}
-          secondary={(e) => [e.degree, e.field, fmtRange(e.startDate, e.endDate)].filter(Boolean).join('  ·  ')}
-          fields={[
-            { name: 'school', label: 'School', required: true },
-            { name: 'degree', label: 'Degree' },
-            { name: 'field', label: 'Field' },
-            { name: 'startDate', label: 'Start', type: 'date' },
-            { name: 'endDate', label: 'End', type: 'date' },
-            { name: 'notes', label: 'Notes', type: 'multiline' },
-          ]}
-        />
-      )}
+      {tab === 1 && <OwnerListSection config={ownerConfigs.experiences} />}
+      {tab === 2 && <OwnerListSection config={ownerConfigs.projects} />}
+      {tab === 3 && <OwnerListSection config={ownerConfigs.education} />}
 
       {tab === 4 && (
         <CrudSection<Skill>
