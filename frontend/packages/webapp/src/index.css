@@ -1,1 +1,7 @@
 @import "tailwindcss";
+
+/* Smooth in-page anchor scrolling, offset for the sticky landing nav. */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+}

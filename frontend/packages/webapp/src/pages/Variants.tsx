@@ -5,8 +5,10 @@ import {
   Box, Button, Card, CardActionArea, CardContent, Dialog, DialogActions, DialogContent,
   DialogTitle, IconButton, Stack, TextField, Typography,
 } from '@mui/material'
-import { Add, Delete } from '@mui/icons-material'
+import { Add, Delete, Description } from '@mui/icons-material'
 import { variantsApi } from '../lib/variants'
+import PageHeader from '../components/PageHeader'
+import EmptyState from '../components/EmptyState'
 
 export default function Variants() {
   const navigate = useNavigate()
@@ -31,24 +33,39 @@ export default function Variants() {
 
   return (
     <Box>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
-        <Typography variant="h4" fontWeight={700}>Resume Variants</Typography>
-        <Button startIcon={<Add />} variant="contained" onClick={() => setOpen(true)}>New variant</Button>
-      </Stack>
+      <PageHeader
+        title="Resume Variants"
+        subtitle="Each variant is a tailored copy of your library for a specific role."
+        actions={
+          <Button startIcon={<Add />} variant="contained" onClick={() => setOpen(true)}>New variant</Button>
+        }
+      />
 
       {isLoading ? (
         <Typography color="text.secondary">Loading…</Typography>
       ) : data.length === 0 ? (
-        <Typography color="text.secondary">
-          No variants yet. Create one — it starts as a full copy of your library that you tailor down.
-        </Typography>
+        <Card>
+          <EmptyState
+            icon={Description}
+            title="No variants yet"
+            description="Create your first variant — it starts as a full copy of your library that you tailor down for a role."
+            action={
+              <Button startIcon={<Add />} variant="contained" onClick={() => setOpen(true)}>
+                New variant
+              </Button>
+            }
+          />
+        </Card>
       ) : (
-        <Box display="grid" gridTemplateColumns="repeat(auto-fill, minmax(260px, 1fr))" gap={2}>
+        <Box display="grid" gridTemplateColumns="repeat(auto-fill, minmax(260px, 1fr))" gap={2.5}>
           {data.map((v) => (
-            <Card key={v.id} variant="outlined">
-              <CardActionArea onClick={() => navigate(`/variants/${v.id}`)}>
+            <Card
+              key={v.id}
+              sx={{ display: 'flex', flexDirection: 'column', transition: 'box-shadow .2s, transform .2s', '&:hover': { boxShadow: 6, transform: 'translateY(-2px)' } }}
+            >
+              <CardActionArea onClick={() => navigate(`/variants/${v.id}`)} sx={{ flexGrow: 1 }}>
                 <CardContent>
-                  <Typography variant="h6" noWrap>{v.name}</Typography>
+                  <Typography variant="h6" noWrap gutterBottom>{v.name}</Typography>
                   <Typography variant="body2" color="text.secondary" noWrap>
                     {v.targetRole || 'No target role'}
                   </Typography>

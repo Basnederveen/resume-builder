@@ -106,29 +106,32 @@ export default function VariantWorkspace() {
 
   return (
     <Box>
-      <Stack direction="row" spacing={2} alignItems="center" mb={2}>
-        <IconButton onClick={() => navigate('/variants')}><ArrowBack /></IconButton>
-        <TextField size="small" label="Name" defaultValue={v.name}
-          onBlur={(e) => e.target.value !== v.name && saveMeta.mutate({ name: e.target.value })} />
-        <TextField size="small" label="Target role" defaultValue={v.targetRole ?? ''}
-          onBlur={(e) => saveMeta.mutate({ targetRole: e.target.value })} />
-        <TextField size="small" select label="Profile" sx={{ minWidth: 160 }}
-          value={v.profileId ?? (profilesQ.data?.[0]?.id ?? '')}
-          onChange={(e) => saveMeta.mutate({ profileId: e.target.value })}>
-          {(profilesQ.data ?? []).map((p) => <MenuItem key={p.id} value={p.id}>{p.label}</MenuItem>)}
-        </TextField>
-        <TextField size="small" select label="Template" sx={{ minWidth: 180 }}
-          value={v.templateId ?? (templatesQ.data?.[0]?.id ?? '')}
-          onChange={(e) => saveMeta.mutate({ templateId: e.target.value })}>
-          {(templatesQ.data ?? []).map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
-        </TextField>
-        <Box flexGrow={1} />
-        <Button startIcon={<PictureAsPdf />} variant="contained" href={pdfHref} target="_blank" rel="noopener">
-          Export PDF
-        </Button>
-      </Stack>
+      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
+        <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
+          <IconButton onClick={() => navigate('/variants')}><ArrowBack /></IconButton>
+          <TextField size="small" label="Name" defaultValue={v.name}
+            onBlur={(e) => e.target.value !== v.name && saveMeta.mutate({ name: e.target.value })} />
+          <TextField size="small" label="Target role" defaultValue={v.targetRole ?? ''}
+            onBlur={(e) => saveMeta.mutate({ targetRole: e.target.value })} />
+          <TextField size="small" select label="Profile" sx={{ minWidth: 160 }}
+            value={v.profileId ?? (profilesQ.data?.[0]?.id ?? '')}
+            onChange={(e) => saveMeta.mutate({ profileId: e.target.value })}>
+            {(profilesQ.data ?? []).map((p) => <MenuItem key={p.id} value={p.id}>{p.label}</MenuItem>)}
+          </TextField>
+          <TextField size="small" select label="Template" sx={{ minWidth: 180 }}
+            value={v.templateId ?? (templatesQ.data?.[0]?.id ?? '')}
+            onChange={(e) => saveMeta.mutate({ templateId: e.target.value })}>
+            {(templatesQ.data ?? []).map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
+          </TextField>
+          <Box flexGrow={1} />
+          <Button startIcon={<PictureAsPdf />} variant="contained" href={pdfHref} target="_blank" rel="noopener">
+            Export PDF
+          </Button>
+        </Stack>
+      </Paper>
 
-      <Box display="grid" gridTemplateColumns="380px 1fr" gap={2} alignItems="start">
+      <Box display="grid" gridTemplateColumns={{ xs: '1fr', md: '380px 1fr' }} gap={2} alignItems="start">
+        {/* Left: composition tree */}
         <Paper variant="outlined" sx={{ p: 2, maxHeight: '80vh', overflow: 'auto' }}>
           <Typography variant="subtitle2" color="text.secondary" gutterBottom>
             Toggle what appears; ✎ tailors a line for this variant only
@@ -175,6 +178,7 @@ export default function VariantWorkspace() {
           )}
         </Paper>
 
+        {/* Right: live preview */}
         <Paper variant="outlined" sx={{ p: 1, height: '80vh', overflow: 'hidden' }}>
           {renderQ.data ? (
             <iframe title="preview" srcDoc={renderQ.data}

@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Box, Tab, Tabs, Typography } from '@mui/material'
+import { Box, Tab, Tabs } from '@mui/material'
 import CrudSection from '../components/CrudSection'
 import OwnerBulletsSection from '../components/OwnerBulletsSection'
 import BulletsSection from '../components/BulletsSection'
+import PageHeader from '../components/PageHeader'
 import {
   profilesApi, experiencesApi, projectsApi, educationApi, skillsApi, tagsApi, type Crud,
 } from '../lib/library'
@@ -19,7 +20,10 @@ export default function Library() {
 
   return (
     <Box>
-      <Typography variant="h4" fontWeight={700} gutterBottom>Career Library</Typography>
+      <PageHeader
+        title="Career Library"
+        subtitle="Your single source of truth. Everything here can be pulled into any resume variant."
+      />
       <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 3 }} variant="scrollable">
         <Tab label="Profiles" /><Tab label="Experiences" /><Tab label="Projects" />
         <Tab label="Education" /><Tab label="Skills" /><Tab label="Bullets" /><Tab label="Tags" />
