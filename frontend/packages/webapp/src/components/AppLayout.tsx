@@ -6,6 +6,7 @@ const navItems = [
   { label: 'Dashboard', to: '/' },
   { label: 'Career Library', to: '/library' },
   { label: 'Resume Variants', to: '/variants' },
+  { label: 'Billing', to: '/billing' },
 ]
 
 export default function AppLayout() {

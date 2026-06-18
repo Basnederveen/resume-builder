@@ -4,7 +4,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Rb.Api.Auth;
+using Rb.Api.Billing;
 using Rb.Core.Auth;
+using Rb.Core.Billing;
 using Rb.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -28,6 +30,13 @@ builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<Rb.Core.Resume.IResumeService, Rb.Data.ResumeService>();
 builder.Services.AddSingleton<Rb.Core.Resume.IPdfRenderer>(_ => new Rb.Api.Pdf.PlaywrightPdfRenderer());
+
+// --- Billing / payments ---
+builder.Services.Configure<BillingOptions>(builder.Configuration.GetSection(BillingOptions.SectionName));
+builder.Services.Configure<MollieOptions>(builder.Configuration.GetSection(MollieOptions.SectionName));
+builder.Services.AddScoped<IEntitlementService, Rb.Data.Billing.EntitlementService>();
+builder.Services.AddScoped<IPaymentReturnUrlValidator, PaymentReturnUrlValidator>();
+builder.Services.AddScoped<IPaymentProvider, MolliePaymentProvider>(); // swap to a Stripe provider here later
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -66,6 +75,17 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
             {
                 PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+            }));
+
+    // Protect the (future, billable) AI endpoints: 20 / minute per user (or IP).
+    options.AddPolicy("ai", httpContext =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.User.Identity?.Name
+                ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anon",
+            factory: _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
                 Window = TimeSpan.FromMinutes(1),
             }));
 });

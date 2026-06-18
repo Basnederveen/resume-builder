@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Rb.Core.Entities;
+using Rb.Core.Entities.Billing;
 
 namespace Rb.Data;
 
@@ -17,6 +18,11 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
     public DbSet<ResumeVariantItem> ResumeVariantItems => Set<ResumeVariantItem>();
     public DbSet<ResumeTemplate> Templates => Set<ResumeTemplate>();
 
+    // --- Billing ---
+    public DbSet<Subscription> Subscriptions => Set<Subscription>();
+    public DbSet<PaymentEvent> PaymentEvents => Set<PaymentEvent>();
+    public DbSet<CreditPurchase> CreditPurchases => Set<CreditPurchase>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<User>(e =>
@@ -25,6 +31,41 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
             e.Property(x => x.Email).IsRequired().HasMaxLength(256);
             e.HasIndex(x => x.Email).IsUnique();
             e.Property(x => x.PasswordHash).IsRequired();
+            e.HasOne(x => x.Subscription)
+             .WithOne(s => s.User)
+             .HasForeignKey<Subscription>(s => s.UserId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<Subscription>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.UserId).IsUnique();
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(32);
+            e.Property(x => x.ProviderCustomerId).HasMaxLength(128);
+            e.Property(x => x.ProviderSubscriptionId).HasMaxLength(128);
+        });
+
+        b.Entity<PaymentEvent>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.ProviderPaymentId).IsRequired().HasMaxLength(128);
+            e.HasIndex(x => x.ProviderPaymentId).IsUnique(); // idempotency guard
+            e.HasIndex(x => x.UserId);
+            e.Property(x => x.EventType).IsRequired().HasMaxLength(48);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(32);
+            e.Property(x => x.Amount).HasColumnType("numeric(12,2)");
+        });
+
+        b.Entity<CreditPurchase>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.UserId);
+            e.HasIndex(x => x.ProviderPaymentId);
+            e.Property(x => x.PackId).IsRequired().HasMaxLength(48);
+            e.Property(x => x.ProviderPaymentId).HasMaxLength(128);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(32);
+            e.Property(x => x.TotalAmount).HasColumnType("numeric(12,2)");
         });
 
         ConfigureOwned<Profile>(b);
