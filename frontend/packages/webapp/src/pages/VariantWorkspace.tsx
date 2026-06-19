@@ -391,7 +391,7 @@ export default function VariantWorkspace() {
         <DialogTitle>Upgrade to use AI</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary">
-            AI features need an active subscription or AI credits. Subscribe or buy a credit pack to continue.
+            AI features use AI credits. Buy a credit pack to continue.
           </Typography>
         </DialogContent>
         <DialogActions>

@@ -2,10 +2,7 @@ import { create } from 'zustand'
 import { api, setToken, getToken } from '../lib/api'
 
 export interface BillingInfo {
-  isPaid: boolean
   creditsRemaining: number
-  subscriptionStatus: string
-  currentPeriodEnd: string | null
 }
 
 export interface User {

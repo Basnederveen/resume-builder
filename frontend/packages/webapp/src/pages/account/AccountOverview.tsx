@@ -24,16 +24,7 @@ export default function AccountOverview() {
     <Stack spacing={3}>
       <Box display="grid" gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr', md: 'repeat(3, 1fr)' }} gap={3}>
         <StatCard label="Plan">
-          {billing?.isPaid ? (
-            <Chip color="success" label={`Subscribed (${billing.subscriptionStatus})`} />
-          ) : (
-            <Chip variant="outlined" label="Free plan" />
-          )}
-          {billing?.isPaid && billing.currentPeriodEnd && (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              Renews/expires {new Date(billing.currentPeriodEnd).toLocaleDateString()}
-            </Typography>
-          )}
+          <Chip variant="outlined" label={`${billing?.creditsRemaining ?? 0} AI credits`} />
         </StatCard>
 
         <StatCard label="AI credits">
