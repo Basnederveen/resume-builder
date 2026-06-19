@@ -209,7 +209,7 @@ public static class DevDataSeeder
             new() { Id = Id("tag:web"), UserId = uid, Name = "web", SortOrder = 2 },
         };
 
-        await UpsertAll(db, db.Profiles, new List<Profile> { profile, profileFreelance }, ct);
+        await UpsertProfiles(db, new List<Profile> { profile, profileFreelance }, ct);
         await UpsertAll(db, db.Tags, tags, ct);
         await UpsertAll(db, db.Experiences, experiences, ct);
         await UpsertAll(db, db.Projects, projects, ct);
@@ -267,6 +267,24 @@ public static class DevDataSeeder
         {
             if (existingSet.Contains(d.Id)) set.Update(d);
             else set.Add(d);
+        }
+    }
+
+    /// Profiles carry a JSON-mapped owned collection (SocialLinks). EF can't Update() a *detached*
+    /// graph that has one — the owned items' synthesized key is unknown — so upsert profiles tracked:
+    /// load the existing row, overwrite its scalar values and reassign social links, or add when new.
+    private static async Task UpsertProfiles(ResumeDbContext db, List<Profile> desired, CancellationToken ct)
+    {
+        foreach (var d in desired)
+        {
+            var tracked = await db.Profiles.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.Id == d.Id, ct);
+            if (tracked is null)
+            {
+                db.Profiles.Add(d);
+                continue;
+            }
+            db.Entry(tracked).CurrentValues.SetValues(d);
+            tracked.SocialLinks = d.SocialLinks;
         }
     }
 }
