@@ -18,7 +18,6 @@ public sealed class AdminDashboardService(ResumeDbContext db, IHostEnvironment e
 
         var totalUsers = await db.Users.CountAsync(ct);
         var newUsersThisMonth = await db.Users.CountAsync(u => u.CreatedAt >= startOfMonth, ct);
-        var activeSubscriptions = await db.Subscriptions.CountAsync(s => s.Status == SubscriptionStatus.Active, ct);
         var totalTemplates = await db.Templates.CountAsync(ct);
         var systemTemplates = await db.Templates.CountAsync(t => t.IsSystem, ct);
         var totalVariants = await db.ResumeVariants.CountAsync(ct);
@@ -31,7 +30,7 @@ public sealed class AdminDashboardService(ResumeDbContext db, IHostEnvironment e
         var inputTokens = await aiThisMonth.SumAsync(a => (long)a.InputTokens, ct);
         var outputTokens = await aiThisMonth.SumAsync(a => (long)a.OutputTokens, ct);
 
-        // Revenue = completed provider payments (covers both subscriptions and credit purchases).
+        // Revenue = completed provider payments (credit purchases).
         var completedPayments = db.PaymentEvents.Where(p => p.Status == PaymentEventStatus.Completed);
         var revenueThisMonth = await completedPayments
             .Where(p => p.ProcessedAt != null && p.ProcessedAt >= startOfMonth)
@@ -45,14 +44,12 @@ public sealed class AdminDashboardService(ResumeDbContext db, IHostEnvironment e
                 u.Id,
                 u.Email,
                 u.CreatedAt,
-                u.Subscription != null && u.Subscription.Status == SubscriptionStatus.Active,
                 u.AiCreditsBalance))
             .ToListAsync(ct);
 
         return new AdminDashboardStats(
             totalUsers,
             newUsersThisMonth,
-            activeSubscriptions,
             totalTemplates,
             systemTemplates,
             totalVariants,

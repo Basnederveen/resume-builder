@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
-  Alert, Box, Button, Card, CardActions, CardContent, Chip, CircularProgress,
+  Alert, Box, Button, Card, CardContent, Chip, CircularProgress,
   Divider, Stack, Typography,
 } from '@mui/material'
 import { billingApi } from '../../lib/billing'
@@ -28,7 +28,7 @@ export default function AccountBilling() {
       .verify(pid)
       .then(async () => {
         await refreshMe()
-        setBanner({ kind: 'success', text: 'Payment confirmed. Your AI access is updated.' })
+        setBanner({ kind: 'success', text: 'Payment confirmed. Your AI credits are updated.' })
       })
       .catch((e: unknown) => setBanner({ kind: 'error', text: e instanceof Error ? e.message : 'Payment could not be verified.' }))
       .finally(() => setVerifying(false))
@@ -54,7 +54,7 @@ export default function AccountBilling() {
     <Box>
       <Typography color="text.secondary" sx={{ mb: 3 }}>
         Resume building is free. AI features (crafting sections and generating resumes from a job
-        description) need an active subscription or AI credits.
+        description) each use one AI credit. Buy a pack whenever you need more.
       </Typography>
 
       {verifying && (
@@ -68,95 +68,43 @@ export default function AccountBilling() {
         </Alert>
       )}
 
-      {/* Current status */}
+      {/* Current balance */}
       <Card variant="outlined" sx={{ mb: 3 }}>
         <CardContent>
-          <Typography variant="overline" color="text.secondary">Your access</Typography>
+          <Typography variant="overline" color="text.secondary">Your AI credits</Typography>
           <Stack direction="row" spacing={2} alignItems="center" sx={{ mt: 1 }}>
-            {billing?.isPaid ? (
-              <Chip color="success" label={`Subscribed (${billing.subscriptionStatus})`} />
-            ) : (
-              <Chip variant="outlined" label="Free plan" />
-            )}
             <Chip variant="outlined" label={`${billing?.creditsRemaining ?? 0} AI credits`} />
-            {billing?.isPaid && billing.currentPeriodEnd && (
-              <Typography variant="body2" color="text.secondary">
-                Renews/expires {new Date(billing.currentPeriodEnd).toLocaleDateString()}
-              </Typography>
-            )}
           </Stack>
         </CardContent>
-        {billing?.isPaid && (
-          <CardActions>
-            <Button
-              size="small"
-              color="inherit"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true)
-                try { await billingApi.cancelSubscription(); await refreshMe() }
-                finally { setBusy(false) }
-              }}
-            >
-              Cancel subscription
-            </Button>
-          </CardActions>
-        )}
       </Card>
 
       {planQ.isLoading && <CircularProgress />}
       {planQ.data && (
-        <Box display="grid" gridTemplateColumns={{ xs: '1fr', md: '1fr 1fr' }} gap={3}>
-          {/* Subscription */}
-          <Card variant="outlined">
-            <CardContent>
-              <Typography variant="h6" fontWeight={700}>{planQ.data.subscriptionDisplayName}</Typography>
-              <Typography variant="h4" sx={{ my: 1 }}>
-                €{planQ.data.subscriptionPriceMonthly.toFixed(2)}
-                <Typography component="span" variant="body1" color="text.secondary"> / month</Typography>
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Unlimited AI section crafting and resume generation while active. Cancel anytime.
-              </Typography>
-            </CardContent>
-            <CardActions>
-              <Button
-                variant="contained"
-                disabled={busy || billing?.isPaid}
-                onClick={() => startCheckout(() => billingApi.subscribe(returnUrl))}
-              >
-                {billing?.isPaid ? 'Active' : 'Subscribe'}
-              </Button>
-            </CardActions>
-          </Card>
-
-          {/* Credit packs */}
-          <Card variant="outlined">
-            <CardContent>
-              <Typography variant="h6" fontWeight={700}>AI credit packs</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                Pay as you go — each AI generation uses one credit. No subscription required.
-              </Typography>
-              <Divider sx={{ my: 1 }} />
-              <Stack spacing={1}>
-                {planQ.data.creditPacks.map((pack) => (
-                  <Stack key={pack.id} direction="row" alignItems="center" spacing={2}>
-                    <Typography sx={{ flexGrow: 1 }}>{pack.displayName}</Typography>
-                    <Typography color="text.secondary">€{pack.price.toFixed(2)}</Typography>
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      disabled={busy}
-                      onClick={() => startCheckout(() => billingApi.buyCredits(pack.id, returnUrl))}
-                    >
-                      Buy
-                    </Button>
-                  </Stack>
-                ))}
-              </Stack>
-            </CardContent>
-          </Card>
-        </Box>
+        <Card variant="outlined">
+          <CardContent>
+            <Typography variant="h6" fontWeight={700}>AI credit packs</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              Pay as you go — each AI generation uses one credit.
+            </Typography>
+            <Divider sx={{ my: 1 }} />
+            <Stack spacing={1}>
+              {planQ.data.creditPacks.map((pack) => (
+                <Stack key={pack.id} direction="row" alignItems="center" spacing={2}>
+                  <Typography sx={{ flexGrow: 1 }}>{pack.displayName}</Typography>
+                  <Typography color="text.secondary">€{pack.price.toFixed(2)}</Typography>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    disabled={busy}
+                    onClick={() => startCheckout(() => billingApi.buyCredits(pack.id, returnUrl))}
+                  >
+                    Buy
+                  </Button>
+                </Stack>
+              ))}
+            </Stack>
+          </CardContent>
+        </Card>
       )}
     </Box>
   )

@@ -45,10 +45,9 @@ export default function BillingPage() {
       <Typography variant="h4" sx={{ mb: 3 }}>Billing & AI</Typography>
 
       <Grid container spacing={2} sx={{ mb: 1 }}>
-        <Grid item xs={12} sm={6} md={3}><StatCard label="Active subscriptions" value={data.activeSubscriptions} sub={`${data.pastDueSubscriptions} past due · ${data.canceledSubscriptions} canceled`} /></Grid>
-        <Grid item xs={12} sm={6} md={3}><StatCard label="Revenue this month" value={money(data.revenueThisMonth)} sub={`${money(data.revenueTotal)} all time`} /></Grid>
-        <Grid item xs={12} sm={6} md={3}><StatCard label="Credit packs sold (mo)" value={data.creditPurchasesThisMonth} sub={`${data.creditsSoldThisMonth} credits`} /></Grid>
-        <Grid item xs={12} sm={6} md={3}><StatCard label="AI calls this month" value={data.aiCallsThisMonth} sub={`${data.inputTokensThisMonth.toLocaleString()} in / ${data.outputTokensThisMonth.toLocaleString()} out`} /></Grid>
+        <Grid item xs={12} sm={6} md={4}><StatCard label="Revenue this month" value={money(data.revenueThisMonth)} sub={`${money(data.revenueTotal)} all time`} /></Grid>
+        <Grid item xs={12} sm={6} md={4}><StatCard label="Credit packs sold (mo)" value={data.creditPurchasesThisMonth} sub={`${data.creditsSoldThisMonth} credits`} /></Grid>
+        <Grid item xs={12} sm={6} md={4}><StatCard label="AI calls this month" value={data.aiCallsThisMonth} sub={`${data.inputTokensThisMonth.toLocaleString()} in / ${data.outputTokensThisMonth.toLocaleString()} out`} /></Grid>
       </Grid>
 
       <Grid container spacing={2} sx={{ mt: 0 }}>

@@ -64,7 +64,7 @@ export default function AccountOrders() {
   if (ordersQ.isError || !ordersQ.data) return <Typography color="error">Could not load orders.</Typography>
 
   if (ordersQ.data.length === 0) {
-    return <EmptyState title="No orders yet" description="Your subscription and credit-pack purchases will appear here." />
+    return <EmptyState title="No orders yet" description="Your AI credit-pack purchases will appear here." />
   }
 
   return (

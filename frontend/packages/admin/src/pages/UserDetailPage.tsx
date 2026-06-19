@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useSnackbar } from 'notistack'
 import {
   Box, Card, CardContent, Grid, Typography, CircularProgress, Alert, Button, TextField,
-  Table, TableBody, TableCell, TableHead, TableRow, Chip, Divider, Link,
+  Table, TableBody, TableCell, TableHead, TableRow, Divider, Link,
 } from '@mui/material'
 import { adminApi } from '../services/adminApi'
 
@@ -52,19 +52,6 @@ export default function UserDetailPage() {
             <Field label="Joined" value={new Date(data.createdAt).toLocaleString()} />
             <Field label="Payment customer" value={data.paymentCustomerId} />
             <Field label="Profiles / Variants / Templates" value={`${data.profileCount} / ${data.variantCount} / ${data.templateCount}`} />
-          </CardContent></Card>
-        </Grid>
-
-        <Grid item xs={12} md={6}>
-          <Card><CardContent>
-            <Typography variant="h6" sx={{ mb: 2 }}>Subscription</Typography>
-            <Field label="Status" value={data.subscriptionStatus
-              ? <Chip size="small" color={data.subscriptionStatus === 'Active' ? 'success' : 'default'} label={data.subscriptionStatus} />
-              : 'Free'} />
-            <Field label="Current period" value={data.currentPeriodStart
-              ? `${new Date(data.currentPeriodStart).toLocaleDateString()} → ${data.currentPeriodEnd ? new Date(data.currentPeriodEnd).toLocaleDateString() : '—'}`
-              : null} />
-            <Field label="Canceled at" value={data.canceledAt ? new Date(data.canceledAt).toLocaleString() : null} />
           </CardContent></Card>
         </Grid>
 

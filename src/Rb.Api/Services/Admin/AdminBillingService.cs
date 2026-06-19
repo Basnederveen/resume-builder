@@ -12,11 +12,6 @@ public sealed class AdminBillingService(ResumeDbContext db) : IAdminBillingServi
         var now = DateTime.UtcNow;
         var startOfMonth = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
 
-        var subsByStatus = await db.Subscriptions
-            .GroupBy(s => s.Status)
-            .Select(g => new { g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
-
         var completedPayments = db.PaymentEvents.Where(p => p.Status == PaymentEventStatus.Completed);
         var revenueThisMonth = await completedPayments
             .Where(p => p.ProcessedAt != null && p.ProcessedAt >= startOfMonth)
@@ -56,9 +51,6 @@ public sealed class AdminBillingService(ResumeDbContext db) : IAdminBillingServi
             .ToListAsync(ct);
 
         return new AdminBillingOverview(
-            subsByStatus.GetValueOrDefault(SubscriptionStatus.Active),
-            subsByStatus.GetValueOrDefault(SubscriptionStatus.PastDue),
-            subsByStatus.GetValueOrDefault(SubscriptionStatus.Canceled),
             revenueThisMonth,
             revenueTotal,
             creditPurchasesThisMonth,

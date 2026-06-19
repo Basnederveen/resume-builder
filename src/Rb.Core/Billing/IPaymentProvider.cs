@@ -6,17 +6,8 @@ namespace Rb.Core.Billing;
 /// </summary>
 public interface IPaymentProvider
 {
-    /// <summary>Start hosted checkout for the recurring subscription (creates a "first" payment + mandate).</summary>
-    Task<CheckoutSession> CreateSubscriptionCheckoutAsync(Guid userId, string returnUrl, CancellationToken ct = default);
-
     /// <summary>Start hosted checkout for a one-off credit pack.</summary>
     Task<CheckoutSession> CreateCreditPackCheckoutAsync(Guid userId, string packId, string returnUrl, CancellationToken ct = default);
-
-    /// <summary>Create the recurring subscription off the first payment's mandate. Returns the provider subscription id.</summary>
-    Task<string> CreateRecurringSubscriptionAsync(Guid userId, CancellationToken ct = default);
-
-    /// <summary>Cancel the provider-side recurring subscription (access continues until period end).</summary>
-    Task CancelSubscriptionAsync(Guid userId, CancellationToken ct = default);
 
     Task<PaymentStatusResult> GetPaymentStatusAsync(string paymentId, CancellationToken ct = default);
 

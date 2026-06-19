@@ -93,9 +93,9 @@ export default function AppLayout() {
                     <Box sx={{ mt: 1 }}>
                       <Chip
                         size="small"
-                        color={user.billing?.isPaid ? 'success' : 'default'}
-                        variant={user.billing?.isPaid ? 'filled' : 'outlined'}
-                        label={user.billing?.isPaid ? 'Subscribed' : `${user.billing?.creditsRemaining ?? 0} AI credits`}
+                        color="default"
+                        variant="outlined"
+                        label={`${user.billing?.creditsRemaining ?? 0} AI credits`}
                       />
                     </Box>
                   </Box>

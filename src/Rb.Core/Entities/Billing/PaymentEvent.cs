@@ -19,7 +19,7 @@ public class PaymentEvent
 
     public string ProviderPaymentId { get; set; } = string.Empty;
 
-    /// <summary>"subscription_upgrade" | "credit_purchase" | "subscription_renewal".</summary>
+    /// <summary>"credit_purchase".</summary>
     public string EventType { get; set; } = string.Empty;
 
     public PaymentEventStatus Status { get; set; } = PaymentEventStatus.Pending;

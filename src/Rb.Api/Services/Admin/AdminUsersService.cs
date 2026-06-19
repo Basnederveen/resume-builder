@@ -30,8 +30,6 @@ public sealed class AdminUsersService(ResumeDbContext db, ILogger<AdminUsersServ
                 u.Email,
                 u.CreatedAt,
                 u.AiCreditsBalance,
-                SubStatus = u.Subscription != null ? u.Subscription.Status.ToString() : null,
-                PeriodEnd = u.Subscription != null ? (DateTime?)u.Subscription.CurrentPeriodEnd : null,
             })
             .ToListAsync(ct);
 
@@ -46,7 +44,7 @@ public sealed class AdminUsersService(ResumeDbContext db, ILogger<AdminUsersServ
 
         var items = users
             .Select(u => new AdminUserListItemDto(
-                u.Id, u.Email, u.CreatedAt, u.AiCreditsBalance, u.SubStatus, u.PeriodEnd,
+                u.Id, u.Email, u.CreatedAt, u.AiCreditsBalance,
                 callsByUser.GetValueOrDefault(u.Id)))
             .ToList();
 
@@ -56,7 +54,6 @@ public sealed class AdminUsersService(ResumeDbContext db, ILogger<AdminUsersServ
     public async Task<AdminUserDetailDto?> GetAsync(Guid userId, CancellationToken ct = default)
     {
         var user = await db.Users
-            .Include(u => u.Subscription)
             .FirstOrDefaultAsync(u => u.Id == userId, ct);
         if (user is null) return null;
 
@@ -82,17 +79,12 @@ public sealed class AdminUsersService(ResumeDbContext db, ILogger<AdminUsersServ
             .Select(c => new AdminCreditPurchaseDto(c.PackId, c.Quantity, c.TotalAmount, c.Status.ToString(), c.CreatedAt))
             .ToListAsync(ct);
 
-        var sub = user.Subscription;
         return new AdminUserDetailDto(
             user.Id,
             user.Email,
             user.CreatedAt,
             user.AiCreditsBalance,
             user.PaymentCustomerId,
-            sub?.Status.ToString(),
-            sub?.CurrentPeriodStart,
-            sub?.CurrentPeriodEnd,
-            sub?.CanceledAt,
             profileCount,
             variantCount,
             templateCount,

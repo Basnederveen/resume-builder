@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Rb.Contracts.Auth;
 using Rb.Core.Auth;
 using Rb.Core.Billing;
@@ -16,7 +17,8 @@ public sealed class AuthController(
     IPasswordHasher hasher,
     IJwtTokenService tokens,
     IEntitlementService entitlements,
-    ICurrentUser currentUser) : ControllerBase
+    ICurrentUser currentUser,
+    IOptions<BillingOptions> billingOptions) : ControllerBase
 {
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest req)
@@ -28,7 +30,12 @@ public sealed class AuthController(
         if (await db.Users.AnyAsync(u => u.Email == email))
             return Conflict(new { error = "An account with that email already exists." });
 
-        var user = new User { Email = email, PasswordHash = hasher.Hash(req.Password) };
+        var user = new User
+        {
+            Email = email,
+            PasswordHash = hasher.Hash(req.Password),
+            AiCreditsBalance = billingOptions.Value.WelcomeCredits,
+        };
         db.Users.Add(user);
         db.Profiles.Add(new Profile { UserId = user.Id, Label = "Default", FullName = req.FullName.Trim() });
         await db.SaveChangesAsync();
@@ -64,7 +71,7 @@ public sealed class AuthController(
     private async Task<BillingInfo> BillingFor(Guid userId)
     {
         var s = await entitlements.GetStatusAsync(userId);
-        return new BillingInfo(s.IsPaid, s.CreditsRemaining, s.SubscriptionStatus, s.CurrentPeriodEnd);
+        return new BillingInfo(s.CreditsRemaining);
     }
 
     // Display name = the user's first profile's name (profiles are now a library type).

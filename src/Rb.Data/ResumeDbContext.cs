@@ -21,7 +21,6 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
     public DbSet<AiUsage> AiUsage => Set<AiUsage>();
 
     // --- Billing ---
-    public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<PaymentEvent> PaymentEvents => Set<PaymentEvent>();
     public DbSet<CreditPurchase> CreditPurchases => Set<CreditPurchase>();
 
@@ -36,19 +35,6 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
             e.Property(x => x.Email).IsRequired().HasMaxLength(256);
             e.HasIndex(x => x.Email).IsUnique();
             e.Property(x => x.PasswordHash).IsRequired();
-            e.HasOne(x => x.Subscription)
-             .WithOne(s => s.User)
-             .HasForeignKey<Subscription>(s => s.UserId)
-             .OnDelete(DeleteBehavior.Cascade);
-        });
-
-        b.Entity<Subscription>(e =>
-        {
-            e.HasKey(x => x.Id);
-            e.HasIndex(x => x.UserId).IsUnique();
-            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(32);
-            e.Property(x => x.ProviderCustomerId).HasMaxLength(128);
-            e.Property(x => x.ProviderSubscriptionId).HasMaxLength(128);
         });
 
         b.Entity<PaymentEvent>(e =>

@@ -9,8 +9,6 @@ export interface CreditPack {
 }
 
 export interface PlanInfo {
-  subscriptionPriceMonthly: number
-  subscriptionDisplayName: string
   creditPacks: CreditPack[]
 }
 
@@ -24,9 +22,7 @@ const base = '/api/v1/billing'
 export const billingApi = {
   plan: () => api.get<PlanInfo>(`${base}/plan`),
   status: () => api.get<BillingInfo>(`${base}/status`),
-  subscribe: (returnUrl: string) => api.post<Checkout>(`${base}/subscribe`, { returnUrl }),
   buyCredits: (packId: string, returnUrl: string) =>
     api.post<Checkout>(`${base}/credits/purchase`, { packId, returnUrl }),
   verify: (paymentId: string) => api.post<BillingInfo>(`${base}/payment/${paymentId}/verify`),
-  cancelSubscription: () => api.post<void>(`${base}/subscription/cancel`),
 }
