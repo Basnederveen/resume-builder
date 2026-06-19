@@ -182,48 +182,6 @@ namespace Rb.Data.Migrations
                     b.ToTable("PaymentEvents");
                 });
 
-            modelBuilder.Entity("Rb.Core.Entities.Billing.Subscription", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime?>("CanceledAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("CurrentPeriodEnd")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("CurrentPeriodStart")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("ProviderCustomerId")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)");
-
-                    b.Property<string>("ProviderSubscriptionId")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId")
-                        .IsUnique();
-
-                    b.ToTable("Subscriptions");
-                });
-
             modelBuilder.Entity("Rb.Core.Entities.BlockLink", b =>
                 {
                     b.Property<Guid>("Id")
@@ -782,17 +740,6 @@ namespace Rb.Data.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Rb.Core.Entities.Billing.Subscription", b =>
-                {
-                    b.HasOne("Rb.Core.Entities.User", "User")
-                        .WithOne("Subscription")
-                        .HasForeignKey("Rb.Core.Entities.Billing.Subscription", "UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("Rb.Core.Entities.BlockLink", b =>
                 {
                     b.HasOne("Rb.Core.Entities.ContentBlock", "Block")
@@ -855,11 +802,6 @@ namespace Rb.Data.Migrations
             modelBuilder.Entity("Rb.Core.Entities.ResumeVariant", b =>
                 {
                     b.Navigation("Items");
-                });
-
-            modelBuilder.Entity("Rb.Core.Entities.User", b =>
-                {
-                    b.Navigation("Subscription");
                 });
 #pragma warning restore 612, 618
         }
