@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Rb.Api.Auth;
 using Rb.Api.Billing;
+using Rb.Api.Services.Admin;
 using Rb.Core.Auth;
 using Rb.Core.Billing;
 using Rb.Data;
@@ -23,6 +24,9 @@ builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptio
 var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
 if (string.IsNullOrWhiteSpace(jwt.Secret))
     jwt.Secret = "dev-only-insecure-secret-change-me-0123456789abcdef"; // dev fallback
+// The fallback above only touches the local `jwt`; push it into IOptions so the admin token signer
+// (which reads IOptions<JwtOptions>) uses the SAME key the bearer middleware validates with.
+builder.Services.Configure<JwtOptions>(o => { if (string.IsNullOrWhiteSpace(o.Secret)) o.Secret = jwt.Secret; });
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
@@ -44,12 +48,19 @@ builder.Services.Configure<Rb.Api.Ai.AnthropicOptions>(
 builder.Services.AddSingleton<Rb.Core.Ai.IClaudeClient, Rb.Api.Ai.AnthropicClaudeClient>(); // infra, like IPdfRenderer
 builder.Services.AddScoped<Rb.Core.Ai.IAiResumeService, Rb.Data.Ai.AiResumeService>();        // data-backed, like IResumeService
 
+// --- Admin panel (separate "system admin": config creds + SystemAdmin-policy JWT, not a real user) ---
+builder.Services.AddAdminServices();
+
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+        // Keep claim types verbatim ("sub", "role", ...) instead of mapping them to long schema URIs,
+        // so ICurrentUser can read "sub" and the SystemAdmin policy can match the "role" claim.
+        options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
+            RoleClaimType = "role",
             ValidateIssuer = true,
             ValidateAudience = true,
             ValidateLifetime = true,
@@ -69,7 +80,11 @@ builder.Services
             },
         };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    // System-admin panel endpoints require a JWT minted by AdminAuthService (role=SystemAdmin claim).
+    options.AddPolicy("SystemAdmin", policy => policy.RequireClaim("role", "SystemAdmin"));
+});
 
 // Rate-limit PDF export (Chromium is expensive): 10 / minute, partitioned per user (or IP).
 builder.Services.AddRateLimiter(options =>
@@ -92,6 +107,16 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
             {
                 PermitLimit = 20,
+                Window = TimeSpan.FromMinutes(1),
+            }));
+
+    // Admin login: 5 attempts / minute per IP to blunt brute-forcing the single admin credential.
+    options.AddPolicy("admin-login", httpContext =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anon",
+            factory: _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
                 Window = TimeSpan.FromMinutes(1),
             }));
 });
@@ -124,7 +149,7 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(DevCorsPolicy, policy =>
-        policy.WithOrigins("http://localhost:5173")
+        policy.WithOrigins("http://localhost:5173", "http://localhost:5174") // webapp + admin SPA
               .AllowAnyHeader()
               .AllowAnyMethod());
 });
