@@ -11,7 +11,6 @@ public record PagedResult<T>(IReadOnlyList<T> Items, int Total, int Page, int Pa
 public record AdminDashboardStats(
     int TotalUsers,
     int NewUsersThisMonth,
-    int ActiveSubscriptions,
     int TotalTemplates,
     int SystemTemplates,
     int TotalVariants,
@@ -25,7 +24,7 @@ public record AdminDashboardStats(
     string Uptime,
     IReadOnlyList<AdminRecentUserDto> RecentUsers);
 
-public record AdminRecentUserDto(Guid Id, string Email, DateTime CreatedAt, bool IsPaid, int AiCreditsBalance);
+public record AdminRecentUserDto(Guid Id, string Email, DateTime CreatedAt, int AiCreditsBalance);
 
 // ----- Users -----
 public record AdminUserListItemDto(
@@ -33,8 +32,6 @@ public record AdminUserListItemDto(
     string Email,
     DateTime CreatedAt,
     int AiCreditsBalance,
-    string? SubscriptionStatus,
-    DateTime? CurrentPeriodEnd,
     int AiCallsThisMonth);
 
 public record AdminUserDetailDto(
@@ -43,10 +40,6 @@ public record AdminUserDetailDto(
     DateTime CreatedAt,
     int AiCreditsBalance,
     string? PaymentCustomerId,
-    string? SubscriptionStatus,
-    DateTime? CurrentPeriodStart,
-    DateTime? CurrentPeriodEnd,
-    DateTime? CanceledAt,
     int ProfileCount,
     int VariantCount,
     int TemplateCount,
@@ -70,9 +63,6 @@ public record AdminTemplatePreviewResult(bool Ok, string? Error, string? Html);
 
 // ----- Billing & AI overview -----
 public record AdminBillingOverview(
-    int ActiveSubscriptions,
-    int PastDueSubscriptions,
-    int CanceledSubscriptions,
     decimal RevenueThisMonth,
     decimal RevenueTotal,
     int CreditPurchasesThisMonth,

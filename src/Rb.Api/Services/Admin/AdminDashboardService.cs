@@ -18,7 +18,6 @@ public sealed class AdminDashboardService(ResumeDbContext db, IHostEnvironment e
 
         var totalUsers = await db.Users.CountAsync(ct);
         var newUsersThisMonth = await db.Users.CountAsync(u => u.CreatedAt >= startOfMonth, ct);
-        var activeSubscriptions = await db.Subscriptions.CountAsync(s => s.Status == SubscriptionStatus.Active, ct);
         var totalTemplates = await db.Templates.CountAsync(ct);
         var systemTemplates = await db.Templates.CountAsync(t => t.IsSystem, ct);
         var totalVariants = await db.ResumeVariants.CountAsync(ct);
@@ -45,14 +44,12 @@ public sealed class AdminDashboardService(ResumeDbContext db, IHostEnvironment e
                 u.Id,
                 u.Email,
                 u.CreatedAt,
-                u.Subscription != null && u.Subscription.Status == SubscriptionStatus.Active,
                 u.AiCreditsBalance))
             .ToListAsync(ct);
 
         return new AdminDashboardStats(
             totalUsers,
             newUsersThisMonth,
-            activeSubscriptions,
             totalTemplates,
             systemTemplates,
             totalVariants,
