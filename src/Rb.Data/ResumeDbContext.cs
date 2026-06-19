@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Rb.Core.Entities;
 using Rb.Core.Entities.Billing;
 

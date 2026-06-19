@@ -30,7 +30,7 @@ public sealed class AdminDashboardService(ResumeDbContext db, IHostEnvironment e
         var inputTokens = await aiThisMonth.SumAsync(a => (long)a.InputTokens, ct);
         var outputTokens = await aiThisMonth.SumAsync(a => (long)a.OutputTokens, ct);
 
-        // Revenue = completed provider payments (covers both subscriptions and credit purchases).
+        // Revenue = completed provider payments (credit purchases).
         var completedPayments = db.PaymentEvents.Where(p => p.Status == PaymentEventStatus.Completed);
         var revenueThisMonth = await completedPayments
             .Where(p => p.ProcessedAt != null && p.ProcessedAt >= startOfMonth)

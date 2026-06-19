@@ -12,7 +12,7 @@ public record CheckoutResponse(string PaymentId, string CheckoutUrl);
 
 public record PaymentStatusDto(string Status, bool IsPaid, bool IsFailed, bool IsCanceled, bool IsPending);
 
-/// <summary>A single payment in the user's order history (subscription, renewal, or credit pack).</summary>
+/// <summary>A single payment in the user's order history (credit pack).</summary>
 public record OrderDto(
     Guid Id,
     DateTime Date,
