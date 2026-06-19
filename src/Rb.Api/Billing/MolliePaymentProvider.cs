@@ -6,7 +6,6 @@ using Mollie.Api.Models;
 using Mollie.Api.Models.Customer;
 using Mollie.Api.Models.Payment.Request;
 using Mollie.Api.Models.Payment.Response;
-using Mollie.Api.Models.Subscription;
 using Rb.Core.Billing;
 using Rb.Core.Entities;
 using Rb.Core.Entities.Billing;
@@ -16,10 +15,9 @@ namespace Rb.Api.Billing;
 
 /// <summary>
 /// Mollie implementation of <see cref="IPaymentProvider"/>. Mirrors the Quoter integration:
-/// customer + "first"-sequence mandate for the subscription, one-off payments for credit packs,
-/// and idempotent webhook processing guarded by <see cref="PaymentEvent"/>.
-/// Subscription/credit state is owned by <see cref="IEntitlementService"/>; this class only calls
-/// Mollie and records payment/purchase rows.
+/// customer + one-off payments for credit packs, and idempotent webhook processing guarded by
+/// <see cref="PaymentEvent"/>. Credit state is owned by <see cref="IEntitlementService"/>; this
+/// class only calls Mollie and records payment/purchase rows.
 /// </summary>
 public sealed class MolliePaymentProvider : IPaymentProvider
 {
@@ -48,47 +46,6 @@ public sealed class MolliePaymentProvider : IPaymentProvider
         _billing = billingOptions.Value;
         _logger = logger;
         _webhookUrl = BuildWebhookUrl(_mollie);
-    }
-
-    public async Task<CheckoutSession> CreateSubscriptionCheckoutAsync(Guid userId, string returnUrl, CancellationToken ct = default)
-    {
-        ValidateReturnUrl(returnUrl);
-        var user = await GetUserOrThrowAsync(userId, ct);
-        var customerId = await GetOrCreateCustomerAsync(user, ct);
-
-        var apiKey = await ResolveApiKeyAsync(userId, ct);
-        using var paymentClient = new PaymentClient(apiKey);
-
-        var request = new PaymentRequest
-        {
-            Amount = new Amount(Currency.EUR, _billing.SubscriptionPriceMonthly),
-            Description = $"{_billing.SubscriptionDisplayName} subscription",
-            RedirectUrl = returnUrl,
-            WebhookUrl = _webhookUrl,
-            SequenceType = "first",
-            CustomerId = customerId,
-            Metadata = JsonSerializer.Serialize(new MollieMetadata
-            {
-                UserId = userId.ToString(),
-                Type = "subscription_upgrade",
-                CreateRecurring = true,
-            }, Json),
-        };
-
-        var payment = await paymentClient.CreatePaymentAsync(request);
-
-        _db.PaymentEvents.Add(new PaymentEvent
-        {
-            UserId = userId,
-            ProviderPaymentId = payment.Id,
-            EventType = "subscription_upgrade",
-            Status = PaymentEventStatus.Pending,
-            Amount = _billing.SubscriptionPriceMonthly,
-        });
-        await _db.SaveChangesAsync(ct);
-
-        _logger.LogInformation("Created Mollie subscription payment {PaymentId} for user {UserId}", payment.Id, userId);
-        return new CheckoutSession(payment.Id, payment.Links.Checkout?.Href ?? string.Empty);
     }
 
     public async Task<CheckoutSession> CreateCreditPackCheckoutAsync(Guid userId, string packId, string returnUrl, CancellationToken ct = default)
@@ -147,54 +104,6 @@ public sealed class MolliePaymentProvider : IPaymentProvider
         return new CheckoutSession(payment.Id, payment.Links.Checkout?.Href ?? string.Empty);
     }
 
-    public async Task<string> CreateRecurringSubscriptionAsync(Guid userId, CancellationToken ct = default)
-    {
-        var user = await GetUserOrThrowAsync(userId, ct);
-        if (string.IsNullOrEmpty(user.PaymentCustomerId))
-            throw new InvalidOperationException("No payment customer id; cannot create recurring subscription.");
-
-        var apiKey = await ResolveApiKeyAsync(userId, ct);
-        using var subscriptionClient = new SubscriptionClient(apiKey);
-
-        var request = new SubscriptionRequest
-        {
-            Amount = new Amount(Currency.EUR, _billing.SubscriptionPriceMonthly),
-            Interval = "1 month",
-            Description = $"{_billing.SubscriptionDisplayName} subscription",
-            StartDate = DateTime.UtcNow.AddMonths(1), // first recurring charge one month out (the "first" payment covered now)
-            WebhookUrl = _webhookUrl,
-            Metadata = JsonSerializer.Serialize(new MollieMetadata
-            {
-                UserId = userId.ToString(),
-                Type = "subscription_renewal",
-            }, Json),
-        };
-
-        var response = await subscriptionClient.CreateSubscriptionAsync(user.PaymentCustomerId, request);
-        _logger.LogInformation("Created Mollie recurring subscription {SubscriptionId} for user {UserId}", response.Id, userId);
-        return response.Id;
-    }
-
-    public async Task CancelSubscriptionAsync(Guid userId, CancellationToken ct = default)
-    {
-        var sub = await _db.Subscriptions.FirstOrDefaultAsync(s => s.UserId == userId, ct);
-        if (sub is { ProviderSubscriptionId: not null and not "", ProviderCustomerId: not null and not "" })
-        {
-            try
-            {
-                var apiKey = await ResolveApiKeyAsync(userId, ct);
-                using var subscriptionClient = new SubscriptionClient(apiKey);
-                await subscriptionClient.CancelSubscriptionAsync(sub.ProviderCustomerId!, sub.ProviderSubscriptionId!);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to cancel Mollie subscription {SubscriptionId}; cancelling locally anyway", sub.ProviderSubscriptionId);
-            }
-        }
-
-        await _entitlements.CancelSubscriptionAsync(userId, ct);
-    }
-
     public async Task<PaymentStatusResult> GetPaymentStatusAsync(string paymentId, CancellationToken ct = default)
     {
         var userId = await _db.PaymentEvents
@@ -235,24 +144,10 @@ public sealed class MolliePaymentProvider : IPaymentProvider
             return;
         }
 
-        // Untracked + recurring renewal: roll the period forward (idempotent via the unique PaymentEvent row).
+        // Unknown/untracked payment id — nothing to process (we only act on rows we created).
         if (evt is null)
         {
-            if (meta.Type == "subscription_renewal")
-            {
-                _db.PaymentEvents.Add(new PaymentEvent
-                {
-                    UserId = userId,
-                    ProviderPaymentId = providerPaymentId,
-                    EventType = "subscription_renewal",
-                    Status = PaymentEventStatus.Completed,
-                    Amount = _billing.SubscriptionPriceMonthly,
-                    ProcessedAt = DateTime.UtcNow,
-                });
-                await _entitlements.ExtendSubscriptionAsync(userId, ct);
-                await _db.SaveChangesAsync(ct);
-                _logger.LogInformation("Processed recurring renewal {PaymentId} for user {UserId}", providerPaymentId, userId);
-            }
+            _logger.LogWarning("Payment {PaymentId} has no tracked event row; ignoring", providerPaymentId);
             return;
         }
 
@@ -263,15 +158,6 @@ public sealed class MolliePaymentProvider : IPaymentProvider
         {
             switch (meta.Type)
             {
-                case "subscription_upgrade":
-                {
-                    var user = await GetUserOrThrowAsync(userId, ct);
-                    string? subscriptionId = meta.CreateRecurring ? await CreateRecurringSubscriptionAsync(userId, ct) : null;
-                    var start = DateTime.UtcNow;
-                    await _entitlements.ActivateSubscriptionAsync(
-                        userId, user.PaymentCustomerId ?? string.Empty, subscriptionId, start, start.AddMonths(1), ct);
-                    break;
-                }
                 case "credit_purchase":
                 {
                     var purchase = await _db.CreditPurchases
@@ -384,6 +270,5 @@ public sealed class MolliePaymentProvider : IPaymentProvider
         public string Type { get; set; } = string.Empty;
         public string? PackId { get; set; }
         public int Credits { get; set; }
-        public bool CreateRecurring { get; set; }
     }
 }

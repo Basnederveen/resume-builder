@@ -1,6 +1,6 @@
 namespace Rb.Contracts.Billing;
 
-public record PlanInfo(decimal SubscriptionPriceMonthly, string SubscriptionDisplayName, IReadOnlyList<CreditPackDto> CreditPacks);
+public record PlanInfo(IReadOnlyList<CreditPackDto> CreditPacks);
 
 public record CreditPackDto(string Id, int Credits, decimal Price, string DisplayName);
 

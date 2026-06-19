@@ -25,29 +25,12 @@ public sealed class BillingController(
 
     [HttpGet("plan")]
     public ActionResult<PlanInfo> Plan() => Ok(new PlanInfo(
-        _billing.SubscriptionPriceMonthly,
-        _billing.SubscriptionDisplayName,
         _billing.CreditPacks
             .Select(p => new CreditPackDto(p.Id, p.Credits, p.Price, p.DisplayName))
             .ToList()));
 
     [HttpGet("status")]
     public async Task<ActionResult<BillingInfo>> Status() => Ok(await BillingInfoAsync());
-
-    [HttpPost("subscribe")]
-    public async Task<ActionResult<CheckoutResponse>> Subscribe(CheckoutRequest req)
-    {
-        try
-        {
-            var session = await provider.CreateSubscriptionCheckoutAsync(me.UserId, req.ReturnUrl, HttpContext.RequestAborted);
-            return Ok(new CheckoutResponse(session.PaymentId, session.CheckoutUrl));
-        }
-        catch (InvalidOperationException ex)
-        {
-            logger.LogWarning(ex, "Subscribe failed for user {UserId}", me.UserId);
-            return BadRequest(new { error = ex.Message });
-        }
-    }
 
     [HttpPost("credits/purchase")]
     public async Task<ActionResult<CheckoutResponse>> PurchaseCredits(CreditPurchaseRequest req)
@@ -99,14 +82,7 @@ public sealed class BillingController(
         return Ok(await BillingInfoAsync());
     }
 
-    [HttpPost("subscription/cancel")]
-    public async Task<IActionResult> CancelSubscription()
-    {
-        await provider.CancelSubscriptionAsync(me.UserId, HttpContext.RequestAborted);
-        return NoContent();
-    }
-
-    /// <summary>The user's payment history — subscriptions, renewals and credit-pack purchases.</summary>
+    /// <summary>The user's payment history — credit-pack purchases.</summary>
     [HttpGet("orders")]
     public async Task<ActionResult<IReadOnlyList<OrderDto>>> Orders(CancellationToken ct)
     {
@@ -145,8 +121,6 @@ public sealed class BillingController(
 
     private static string DescribeOrder(string eventType, int? credits) => eventType switch
     {
-        "subscription_upgrade" => "Subscription",
-        "subscription_renewal" => "Subscription renewal",
         "credit_purchase" => credits is { } c ? $"AI credit pack ({c} credits)" : "AI credit pack",
         _ => eventType,
     };
@@ -157,6 +131,6 @@ public sealed class BillingController(
     private async Task<BillingInfo> BillingInfoAsync()
     {
         var s = await entitlements.GetStatusAsync(me.UserId);
-        return new BillingInfo(s.IsPaid, s.CreditsRemaining, s.SubscriptionStatus, s.CurrentPeriodEnd);
+        return new BillingInfo(s.CreditsRemaining);
     }
 }

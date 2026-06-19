@@ -30,7 +30,13 @@ public static class DevDataSeeder
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == DemoEmail, ct);
         if (user is null)
         {
-            user = new User { Id = Id("user"), Email = DemoEmail, PasswordHash = hasher.Hash(DemoPassword) };
+            user = new User
+            {
+                Id = Id("user"),
+                Email = DemoEmail,
+                PasswordHash = hasher.Hash(DemoPassword),
+                AiCreditsBalance = 3,
+            };
             db.Users.Add(user);
         }
         var uid = user.Id;

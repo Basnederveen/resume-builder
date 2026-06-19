@@ -5,8 +5,9 @@ public sealed class BillingOptions
 {
     public const string SectionName = "Billing";
 
-    public decimal SubscriptionPriceMonthly { get; set; } = 5.00m;
-    public string SubscriptionDisplayName { get; set; } = "Pro";
+    /// <summary>Free AI credits granted to a user on registration.</summary>
+    public int WelcomeCredits { get; set; } = 3;
+
     public List<CreditPack> CreditPacks { get; set; } = new();
 }
 
