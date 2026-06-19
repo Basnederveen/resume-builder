@@ -11,6 +11,7 @@ import {
   type ThemeMap, type Density, type SaveStylePreset,
 } from '../lib/styles'
 import PageHeader from '../components/PageHeader'
+import ResumePreview from '../components/ResumePreview'
 import ColorField from '../components/preset/ColorField'
 import FontField from '../components/preset/FontField'
 import ChoiceField from '../components/preset/ChoiceField'
@@ -113,27 +114,35 @@ export default function PresetEditor() {
   }
 
   return (
-    <Box>
-      <PageHeader
-        title={isNew ? 'New style' : 'Edit style'}
-        subtitle="Pick a layout, then tweak colors, fonts and spacing. The preview updates as you go."
-        actions={
-          <Stack direction="row" spacing={1}>
-            <Button onClick={() => navigate('/templates')}>Cancel</Button>
-            <Button
-              variant="contained"
-              startIcon={<Save />}
-              disabled={!name.trim() || !baseTemplateId || save.isPending}
-              onClick={() => save.mutate({ name: name.trim(), baseTemplateId, themeJson })}
-            >
-              {save.isPending ? 'Saving…' : 'Save'}
-            </Button>
-          </Stack>
-        }
-      />
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: 'calc(100dvh - 150px)' }}>
+      <Box sx={{ flexShrink: 0 }}>
+        <PageHeader
+          title={isNew ? 'New style' : 'Edit style'}
+          subtitle="Pick a layout, then tweak colors, fonts and spacing. The preview updates as you go."
+          actions={
+            <Stack direction="row" spacing={1}>
+              <Button onClick={() => navigate('/templates')}>Cancel</Button>
+              <Button
+                variant="contained"
+                startIcon={<Save />}
+                disabled={!name.trim() || !baseTemplateId || save.isPending}
+                onClick={() => save.mutate({ name: name.trim(), baseTemplateId, themeJson })}
+              >
+                {save.isPending ? 'Saving…' : 'Save'}
+              </Button>
+            </Stack>
+          }
+        />
+      </Box>
 
-      <Box display="grid" gridTemplateColumns={{ xs: '1fr', md: '340px 1fr' }} gap={3} alignItems="start">
+      <Box
+        sx={{
+          flex: 1, minHeight: 0,
+          display: 'grid', gridTemplateColumns: { xs: '1fr', md: '340px 1fr' }, gap: 3,
+        }}
+      >
         {/* Controls */}
+        <Box sx={{ height: '100%', overflow: 'auto', pr: 0.5 }}>
         <Paper variant="outlined" sx={{ p: 2.5 }}>
           <Stack spacing={2.5}>
             <TextField label="Style name" value={name} onChange={(e) => setName(e.target.value)} fullWidth />
@@ -169,21 +178,12 @@ export default function PresetEditor() {
             />
           </Stack>
         </Paper>
+        </Box>
 
         {/* Live preview */}
-        <Paper variant="outlined" sx={{ p: 1, height: '82vh', overflow: 'auto', bgcolor: 'grey.100' }}>
-          {previewHtml ? (
-            <iframe
-              title="style preview"
-              srcDoc={previewHtml}
-              style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }}
-            />
-          ) : (
-            <Stack alignItems="center" justifyContent="center" sx={{ height: '100%' }}>
-              <CircularProgress />
-            </Stack>
-          )}
-        </Paper>
+        <Box sx={{ height: '100%', minWidth: 0 }}>
+          <ResumePreview html={previewHtml} loading={!previewHtml} />
+        </Box>
       </Box>
     </Box>
   )
