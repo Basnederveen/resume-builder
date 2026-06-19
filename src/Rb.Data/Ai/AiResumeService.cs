@@ -258,6 +258,39 @@ public sealed class AiResumeService(ResumeDbContext db, IClaudeClient claude, IR
             await rows.SumAsync(u => u.OutputTokens, ct));
     }
 
+    public async Task<AiUsageDetail> GetUsageDetailAsync(Guid userId, CancellationToken ct = default)
+    {
+        var rows = db.AiUsage.Where(u => u.UserId == userId);
+
+        var summary = new AiUsageSummary(
+            await rows.CountAsync(ct),
+            await rows.SumAsync(u => u.InputTokens, ct),
+            await rows.SumAsync(u => u.OutputTokens, ct));
+
+        // Aggregate in the DB, then order in memory (EF can't translate OrderBy over the projected DTO).
+        var byFeature = (await rows
+            .GroupBy(u => u.Feature)
+            .Select(g => new AiUsageByKey(g.Key, g.Count(), g.Sum(u => (long)u.InputTokens), g.Sum(u => (long)u.OutputTokens)))
+            .ToListAsync(ct))
+            .OrderByDescending(x => x.Calls)
+            .ToList();
+
+        var byModel = (await rows
+            .GroupBy(u => u.Model)
+            .Select(g => new AiUsageByKey(g.Key, g.Count(), g.Sum(u => (long)u.InputTokens), g.Sum(u => (long)u.OutputTokens)))
+            .ToListAsync(ct))
+            .OrderByDescending(x => x.Calls)
+            .ToList();
+
+        var recent = await rows
+            .OrderByDescending(u => u.CreatedAt)
+            .Take(20)
+            .Select(u => new AiUsageRecentCall(u.CreatedAt, u.Feature, u.Model, u.InputTokens, u.OutputTokens))
+            .ToListAsync(ct);
+
+        return new AiUsageDetail(summary, byFeature, byModel, recent);
+    }
+
     // ---------------------------------------------------------------- helpers
     private Task<ResumeVariant?> LoadVariantAsync(Guid userId, Guid variantId, CancellationToken ct) =>
         db.ResumeVariants.Include(v => v.Items)

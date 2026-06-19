@@ -10,3 +10,7 @@ public record UserDto(Guid Id, string Email, string FullName, BillingInfo Billin
 public record BillingInfo(bool IsPaid, int CreditsRemaining, string SubscriptionStatus, DateTime? CurrentPeriodEnd);
 
 public record AuthResponse(string Token, UserDto User);
+
+public record UpdateProfileRequest(string FullName);
+
+public record ChangePasswordRequest(string CurrentPassword, string NewPassword);

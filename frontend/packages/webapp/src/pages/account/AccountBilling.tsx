@@ -4,12 +4,12 @@ import {
   Alert, Box, Button, Card, CardActions, CardContent, Chip, CircularProgress,
   Divider, Stack, Typography,
 } from '@mui/material'
-import { billingApi } from '../lib/billing'
-import { useAuth } from '../auth/authStore'
+import { billingApi } from '../../lib/billing'
+import { useAuth } from '../../auth/authStore'
 
 const PENDING_KEY = 'rb.pendingPayment'
 
-export default function Billing() {
+export default function AccountBilling() {
   const { user, refreshMe } = useAuth()
   const billing = user?.billing
   const planQ = useQuery({ queryKey: ['billing-plan'], queryFn: billingApi.plan })
@@ -47,11 +47,11 @@ export default function Billing() {
     }
   }
 
-  const returnUrl = `${window.location.origin}/billing`
+  // Return to the billing tab after the Mollie redirect so the verify effect runs.
+  const returnUrl = `${window.location.origin}/account/billing`
 
   return (
     <Box>
-      <Typography variant="h4" fontWeight={700} gutterBottom>Billing & AI access</Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>
         Resume building is free. AI features (crafting sections and generating resumes from a job
         description) need an active subscription or AI credits.
