@@ -429,9 +429,6 @@ namespace Rb.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("LinkedInUrl")
-                        .HasColumnType("text");
-
                     b.Property<string>("Location")
                         .HasColumnType("text");
 
@@ -805,6 +802,38 @@ namespace Rb.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Block");
+                });
+
+            modelBuilder.Entity("Rb.Core.Entities.Profile", b =>
+                {
+                    b.OwnsMany("Rb.Core.Entities.SocialLink", "SocialLinks", b1 =>
+                        {
+                            b1.Property<Guid>("ProfileId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("Platform")
+                                .IsRequired()
+                                .HasColumnType("text");
+
+                            b1.Property<string>("Url")
+                                .IsRequired()
+                                .HasColumnType("text");
+
+                            b1.HasKey("ProfileId", "Id");
+
+                            b1.ToTable("Profiles");
+
+                            b1.ToJson("SocialLinks");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProfileId");
+                        });
+
+                    b.Navigation("SocialLinks");
                 });
 
             modelBuilder.Entity("Rb.Core.Entities.ResumeVariantItem", b =>

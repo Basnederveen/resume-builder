@@ -64,11 +64,20 @@ public static class ResumeResolver
             .Select(s => new ResolvedSkill(s.Name, s.Category, s.Level))
             .ToList();
 
+        var socialLinks = (profile?.SocialLinks ?? new List<SocialLink>())
+            .Where(l => !string.IsNullOrWhiteSpace(l.Url))
+            .Select(l =>
+            {
+                var icon = SocialIcons.Get(l.Platform);
+                return new ResolvedSocialLink(l.Platform, icon.Label, l.Url, icon.IconSvg);
+            })
+            .ToList();
+
         var rp = new ResolvedProfile(
             profile?.FullName ?? string.Empty,
             variant.OverrideHeadline ?? profile?.Headline,
             profile?.Email, profile?.Phone, profile?.Location, profile?.Website,
-            profile?.LinkedInUrl, profile?.PhotoUrl);
+            socialLinks, profile?.PhotoUrl);
 
         return new ResolvedResume(rp, summary, resolvedExp, resolvedProj, resolvedEdu, resolvedSkills);
     }

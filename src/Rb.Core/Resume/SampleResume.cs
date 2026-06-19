@@ -14,7 +14,11 @@ public static class SampleResume
             Phone: "+1 (555) 123-4567",
             Location: "Berlin, Germany",
             Website: "janedoe.dev",
-            LinkedInUrl: "linkedin.com/in/janedoe",
+            SocialLinks: new[]
+            {
+                Link("linkedin", "linkedin.com/in/janedoe"),
+                Link("github", "github.com/janedoe"),
+            },
             PhotoUrl: null),
         Summary: "Engineer with 8+ years building reliable web platforms and developer tooling. "
                + "I care about clear interfaces, fast feedback loops, and shipping work that lasts.",
@@ -58,4 +62,10 @@ public static class SampleResume
             new ResolvedSkill("GraphQL", "Backend", null),
             new ResolvedSkill("Playwright", "Testing", null),
         });
+
+    private static ResolvedSocialLink Link(string platform, string url)
+    {
+        var icon = SocialIcons.Get(platform);
+        return new ResolvedSocialLink(platform, icon.Label, url, icon.IconSvg);
+    }
 }

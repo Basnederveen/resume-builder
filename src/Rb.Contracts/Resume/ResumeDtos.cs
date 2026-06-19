@@ -17,8 +17,10 @@ public record VariantDetailDto(VariantDto Variant, IReadOnlyList<VariantItemView
 public record VariantItemUpdate(bool? IsIncluded, int? SortOrder, string? OverrideText);
 
 // ----- Resolved resume (preview + PDF input) -----
+public record ResolvedSocialLink(string Platform, string Label, string Url, string IconSvg);
+
 public record ResolvedProfile(string FullName, string? Headline, string? Email, string? Phone,
-    string? Location, string? Website, string? LinkedInUrl, string? PhotoUrl);
+    string? Location, string? Website, IReadOnlyList<ResolvedSocialLink> SocialLinks, string? PhotoUrl);
 
 public record ResolvedExperience(string Company, string Role, string? Location,
     string? StartDate, string? EndDate, IReadOnlyList<string> Bullets);

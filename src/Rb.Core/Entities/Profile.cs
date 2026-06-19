@@ -12,7 +12,18 @@ public class Profile : OwnedEntity
     public string? Phone { get; set; }
     public string? Location { get; set; }
     public string? Website { get; set; }
-    public string? LinkedInUrl { get; set; }
     public string? PhotoUrl { get; set; }
     public DateOnly? DateOfBirth { get; set; }
+
+    /// Ordered list of social/profile links (LinkedIn, GitHub, …). Persisted as a single jsonb
+    /// column (owned collection mapped with ToJson), since it is small and owned by one profile.
+    public List<SocialLink> SocialLinks { get; set; } = new();
+}
+
+/// One social/profile link. <see cref="Platform"/> is a lowercase key from the curated catalog
+/// (linkedin, github, x, …) used to pick the brand icon; unknown keys fall back to a generic icon.
+public class SocialLink
+{
+    public string Platform { get; set; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
 }

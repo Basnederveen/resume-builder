@@ -63,6 +63,11 @@ export interface BlockLink {
   sortOrder: number
 }
 
+export interface SocialLink {
+  platform: string
+  url: string
+}
+
 export interface Profile {
   id: string
   label: string
@@ -72,7 +77,7 @@ export interface Profile {
   phone?: string | null
   location?: string | null
   website?: string | null
-  linkedInUrl?: string | null
+  socialLinks: SocialLink[]
   photoUrl?: string | null
   dateOfBirth?: string | null
   sortOrder: number

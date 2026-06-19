@@ -7,8 +7,9 @@ import {
 import { Save } from '@mui/icons-material'
 import { templatesApi } from '../lib/variants'
 import {
-  stylesApi, densityToVars, varsToDensity, FONT_OPTIONS, FONT_SCALES, COLOR_DEFAULTS,
-  type ThemeMap, type Density, type SaveStylePreset,
+  stylesApi, densityToVars, varsToDensity, socialDisplayToVars, varsToSocialDisplay,
+  FONT_OPTIONS, FONT_SCALES, SOCIAL_DISPLAY_OPTIONS, COLOR_DEFAULTS,
+  type ThemeMap, type Density, type SocialDisplay, type SaveStylePreset,
 } from '../lib/styles'
 import PageHeader from '../components/PageHeader'
 import ColorField from '../components/preset/ColorField'
@@ -42,6 +43,7 @@ export default function PresetEditor() {
   const [fontBody, setFontBody] = useState<string>(INTER)
   const [scaleId, setScaleId] = useState('normal')
   const [density, setDensity] = useState<Density>('normal')
+  const [socialDisplay, setSocialDisplay] = useState<SocialDisplay>('both')
   const [hydrated, setHydrated] = useState(false)
 
   // Default the base layout once templates load (new presets).
@@ -67,6 +69,7 @@ export default function PresetEditor() {
       setFontBody(theme['font-body'] ?? INTER)
       setScaleId(FONT_SCALES.find((s) => s.value === theme['font-scale'])?.id ?? 'normal')
       setDensity(varsToDensity(theme))
+      setSocialDisplay(varsToSocialDisplay(theme))
       setHydrated(true)
     }
   }, [presetQ.data, hydrated])
@@ -83,8 +86,9 @@ export default function PresetEditor() {
     const scale = FONT_SCALES.find((s) => s.id === scaleId)!.value
     if (scale !== '1') t['font-scale'] = scale
     Object.assign(t, densityToVars(density))
+    Object.assign(t, socialDisplayToVars(socialDisplay))
     return JSON.stringify(t)
-  }, [accent, accentDk, sidebarBg, sidebarTx, showSidebar, fontHeading, fontBody, scaleId, density])
+  }, [accent, accentDk, sidebarBg, sidebarTx, showSidebar, fontHeading, fontBody, scaleId, density, socialDisplay])
 
   // ----- debounced live preview -----
   const [previewHtml, setPreviewHtml] = useState('')
@@ -166,6 +170,12 @@ export default function PresetEditor() {
               label="Density" value={density}
               options={[{ id: 'compact', label: 'Compact' }, { id: 'normal', label: 'Normal' }, { id: 'roomy', label: 'Roomy' }]}
               onChange={(v) => setDensity(v as Density)}
+            />
+
+            <Divider textAlign="left"><Typography variant="overline" color="text.secondary">Social links</Typography></Divider>
+            <ChoiceField
+              label="Display" value={socialDisplay} options={SOCIAL_DISPLAY_OPTIONS}
+              onChange={(v) => setSocialDisplay(v as SocialDisplay)}
             />
           </Stack>
         </Paper>

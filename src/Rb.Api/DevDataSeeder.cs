@@ -42,7 +42,11 @@ public static class DevDataSeeder
             FullName = "Bas Nederveen", Headline = "Mechanical Engineer & CAD Automation Developer",
             Email = "basnederveen@gmail.com", Phone = "+31 6 36 30 30 27", Location = "Rotterdam, NL",
             Website = "https://basautomationservices.com",
-            LinkedInUrl = "https://www.linkedin.com/in/bas-nederveen936638b7",
+            SocialLinks =
+            [
+                new SocialLink { Platform = "linkedin", Url = "https://www.linkedin.com/in/bas-nederveen936638b7" },
+                new SocialLink { Platform = "github", Url = "https://github.com/basnederveen" },
+            ],
             DateOfBirth = new DateOnly(1993, 2, 20),
         };
         var profileFreelance = new Profile
@@ -51,7 +55,11 @@ public static class DevDataSeeder
             FullName = "Bas Nederveen", Headline = "Freelance CAD Automation Developer & Inventor Add-in Specialist",
             Email = "basnederveen@gmail.com", Phone = "+31 6 36 30 30 27", Location = "Rotterdam, NL",
             Website = "https://basautomationservices.com",
-            LinkedInUrl = "https://www.linkedin.com/in/bas-nederveen936638b7",
+            SocialLinks =
+            [
+                new SocialLink { Platform = "linkedin", Url = "https://www.linkedin.com/in/bas-nederveen936638b7" },
+                new SocialLink { Platform = "website", Url = "https://basautomationservices.com" },
+            ],
             DateOfBirth = new DateOnly(1993, 2, 20),
         };
 

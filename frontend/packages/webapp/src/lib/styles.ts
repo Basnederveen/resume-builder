@@ -68,6 +68,34 @@ export function varsToDensity(m: ThemeMap): Density {
   return 'normal'
 }
 
+export type SocialDisplay = 'both' | 'icon' | 'text'
+
+export const SOCIAL_DISPLAY_OPTIONS = [
+  { id: 'both', label: 'Icon + text' },
+  { id: 'icon', label: 'Icon only' },
+  { id: 'text', label: 'Text only' },
+] as const
+
+/**
+ * Social-link display expands to CSS vars that hide the icon or the text. 'both' (the default)
+ * sends nothing, so each template keeps its native icon+text rendering.
+ */
+export const SOCIAL_DISPLAY_VARS: Record<SocialDisplay, ThemeMap> = {
+  both: {},
+  icon: { 'social-text-display': 'none' },
+  text: { 'social-icon-display': 'none' },
+}
+
+export function socialDisplayToVars(d: SocialDisplay): ThemeMap {
+  return SOCIAL_DISPLAY_VARS[d]
+}
+
+export function varsToSocialDisplay(m: ThemeMap): SocialDisplay {
+  if (m['social-text-display'] === 'none') return 'icon'
+  if (m['social-icon-display'] === 'none') return 'text'
+  return 'both'
+}
+
 /** Color defaults matching the system templates' CSS fallbacks — a new preset starts looking like today. */
 export const COLOR_DEFAULTS: Record<string, string> = {
   accent: '#2f7d8c',

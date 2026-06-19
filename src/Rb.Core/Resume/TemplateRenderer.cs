@@ -17,6 +17,7 @@ public static class TemplateRenderer
         var o = new TemplateOptions();
         o.MemberAccessStrategy.Register<ResolvedResume>();
         o.MemberAccessStrategy.Register<ResolvedProfile>();
+        o.MemberAccessStrategy.Register<ResolvedSocialLink>();
         o.MemberAccessStrategy.Register<ResolvedExperience>();
         o.MemberAccessStrategy.Register<ResolvedProject>();
         o.MemberAccessStrategy.Register<ResolvedEducation>();

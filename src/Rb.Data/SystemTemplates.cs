@@ -51,8 +51,8 @@ public static class SystemTemplates
               {% if Profile.Email %}<div class="side-item">{{ Profile.Email | escape }}</div>{% endif %}
               {% if Profile.Phone %}<div class="side-item">{{ Profile.Phone | escape }}</div>{% endif %}
               {% if Profile.Website %}<div class="side-item">{{ Profile.Website | escape }}</div>{% endif %}
-              {% if Profile.LinkedInUrl %}<div class="side-item">{{ Profile.LinkedInUrl | escape }}</div>{% endif %}
               {% if Profile.Location %}<div class="side-item">{{ Profile.Location | escape }}</div>{% endif %}
+              {% if Profile.SocialLinks.size > 0 %}<div class="socials">{% for l in Profile.SocialLinks %}<a class="social" href="{{ l.Url | escape }}"><span class="social-ic">{{ l.IconSvg }}</span><span class="social-tx">{{ l.Url | escape }}</span></a>{% endfor %}</div>{% endif %}
             </div>
             {% if Skills.size > 0 %}
             <div class="side-block">
@@ -124,6 +124,12 @@ public static class SystemTemplates
         .side-h { color: #fff; font-size: 11pt; font-weight: 600; text-transform: uppercase; letter-spacing: .05em;
                   border-bottom: 1px solid rgba(255,255,255,.18); padding-bottom: 1.2mm; margin-bottom: 2.5mm; }
         .side-item { font-size: 9.3pt; line-height: 1.5; margin-bottom: .8mm; word-break: break-word; }
+        .socials { margin-top: 1.2mm; display: flex; flex-direction: column; gap: 1mm; }
+        .social { display: flex; align-items: center; gap: 1.6mm; color: inherit; text-decoration: none;
+                  font-size: 9.3pt; line-height: 1.4; word-break: break-all; }
+        .social-ic { display: var(--social-icon-display, inline-flex); align-items: center; flex: none; }
+        .social-tx { display: var(--social-text-display, inline); }
+        .social-svg { width: 3.6mm; height: 3.6mm; display: block; }
         .tags { display: flex; flex-wrap: wrap; gap: 1.4mm; }
         .tag { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12);
                border-radius: 3px; padding: .8mm 1.8mm; font-size: 8.3pt; }
@@ -163,7 +169,7 @@ public static class SystemTemplates
               {% if Profile.Phone %}<span>{{ Profile.Phone | escape }}</span>{% endif %}
               {% if Profile.Location %}<span>{{ Profile.Location | escape }}</span>{% endif %}
               {% if Profile.Website %}<span>{{ Profile.Website | escape }}</span>{% endif %}
-              {% if Profile.LinkedInUrl %}<span>{{ Profile.LinkedInUrl | escape }}</span>{% endif %}
+              {% if Profile.SocialLinks.size > 0 %}{% for l in Profile.SocialLinks %}<a class="social" href="{{ l.Url | escape }}"><span class="social-ic">{{ l.IconSvg }}</span><span class="social-tx">{{ l.Url | escape }}</span></a>{% endfor %}{% endif %}
             </div>
           </header>
 
@@ -229,6 +235,10 @@ public static class SystemTemplates
                   font-size: 26pt; font-weight: 800; letter-spacing: -.01em; }
         .role { font-size: 12.5pt; color: var(--accent, #2f7d8c); font-weight: 600; margin-top: 1mm; }
         .contact { margin-top: 2.5mm; font-size: 9pt; color: #52606d; display: flex; flex-wrap: wrap; gap: 4mm; }
+        .social { display: inline-flex; align-items: center; gap: 1.2mm; color: inherit; text-decoration: none; }
+        .social-ic { display: var(--social-icon-display, inline-flex); align-items: center; }
+        .social-tx { display: var(--social-text-display, inline); }
+        .social-svg { width: 3.4mm; height: 3.4mm; display: block; }
         .summary { font-size: 10pt; line-height: var(--line-height, 1.55); color: #3a4753; margin-bottom: 5mm; }
         section { margin-bottom: var(--section-gap, 5mm); }
         h2 { font-family: var(--font-heading, "Inter","Segoe UI",system-ui,sans-serif);
@@ -258,6 +268,10 @@ public static class SystemTemplates
                   font-size: 22pt; font-weight: 600; letter-spacing: .02em; }
         .role { font-size: 11pt; color: #555; margin-top: 1mm; }
         .contact { margin-top: 2mm; font-size: 8.6pt; color: #777; display: flex; justify-content: center; flex-wrap: wrap; gap: 3mm; }
+        .social { display: inline-flex; align-items: center; gap: 1mm; color: inherit; text-decoration: none; }
+        .social-ic { display: var(--social-icon-display, inline-flex); align-items: center; }
+        .social-tx { display: var(--social-text-display, inline); }
+        .social-svg { width: 3mm; height: 3mm; display: block; }
         .summary { font-size: 9.8pt; line-height: var(--line-height, 1.6); color: #333; text-align: center; margin: 0 auto 6mm; max-width: 150mm; }
         section { margin-bottom: var(--section-gap, 5mm); }
         h2 { font-family: var(--font-heading, "Inter","Segoe UI",system-ui,sans-serif);

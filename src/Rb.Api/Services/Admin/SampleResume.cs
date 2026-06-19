@@ -9,7 +9,7 @@ internal static class SampleResume
         new ResolvedProfile(
             "Alex Doe", "Senior Software Engineer",
             "alex.doe@example.com", "+31 6 1234 5678", "Amsterdam, NL",
-            "alexdoe.dev", "linkedin.com/in/alexdoe", null),
+            "alexdoe.dev", Links(("linkedin", "linkedin.com/in/alexdoe"), ("github", "github.com/alexdoe")), null),
         "Pragmatic engineer with 8+ years building reliable web platforms and developer tooling.",
         new[]
         {
@@ -43,4 +43,11 @@ internal static class SampleResume
             new ResolvedSkill("PostgreSQL", "Data", null),
             new ResolvedSkill("Docker", "Infra", null),
         });
+
+    private static IReadOnlyList<ResolvedSocialLink> Links(params (string Platform, string Url)[] links) =>
+        links.Select(l =>
+        {
+            var icon = Rb.Core.Resume.SocialIcons.Get(l.Platform);
+            return new ResolvedSocialLink(l.Platform, icon.Label, l.Url, icon.IconSvg);
+        }).ToList();
 }

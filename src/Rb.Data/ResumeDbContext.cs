@@ -74,7 +74,12 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
         });
 
         ConfigureOwned<Profile>(b);
-        b.Entity<Profile>(e => e.Property(x => x.FullName).HasMaxLength(200));
+        b.Entity<Profile>(e =>
+        {
+            e.Property(x => x.FullName).HasMaxLength(200);
+            // Social links live in a single jsonb column on the profile row.
+            e.OwnsMany(x => x.SocialLinks, l => l.ToJson());
+        });
 
         ConfigureOwned<Experience>(b);
         ConfigureOwned<Project>(b);

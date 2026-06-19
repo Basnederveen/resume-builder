@@ -6,8 +6,10 @@ import {
 } from '@mui/material'
 import { Add, Delete, Edit } from '@mui/icons-material'
 import type { Crud } from '../lib/library'
+import type { SocialLink } from '../lib/types'
+import SocialLinksField from './SocialLinksField'
 
-export type FieldType = 'text' | 'multiline' | 'date' | 'select'
+export type FieldType = 'text' | 'multiline' | 'date' | 'select' | 'sociallinks'
 
 export interface FieldDef {
   name: string
@@ -116,7 +118,15 @@ export default function CrudSection<T extends { id: string }>(props: Props<T>) {
           <DialogTitle>{editing ? `Edit ${title}` : `Add ${title}`}</DialogTitle>
           <DialogContent>
             <Box display="grid" gridTemplateColumns="1fr 1fr" gap={2} mt={1}>
-              {fields.map((f) => (
+              {fields.map((f) => f.type === 'sociallinks' ? (
+                <Box key={f.name} sx={{ gridColumn: '1 / -1' }}>
+                  <SocialLinksField
+                    label={f.label}
+                    value={(form[f.name] as SocialLink[]) ?? []}
+                    onChange={(next) => setForm((s) => ({ ...s, [f.name]: next }))}
+                  />
+                </Box>
+              ) : (
                 <TextField
                   key={f.name}
                   label={f.label}

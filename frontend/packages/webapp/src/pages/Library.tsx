@@ -30,6 +30,7 @@ export default function Library() {
           title="Profile" queryKey="profiles" api={asCrud(profilesApi)}
           primary={(p) => `${p.label} — ${p.fullName}`}
           secondary={(p) => [p.headline, p.email].filter(Boolean).join('  ·  ')}
+          toForm={(p) => ({ ...p, socialLinks: p.socialLinks ?? [] })}
           fields={[
             { name: 'label', label: 'Label (e.g. Professional)', required: true },
             { name: 'fullName', label: 'Full name', required: true },
@@ -38,8 +39,8 @@ export default function Library() {
             { name: 'phone', label: 'Phone' },
             { name: 'location', label: 'Location' },
             { name: 'website', label: 'Website' },
-            { name: 'linkedInUrl', label: 'LinkedIn URL', fullWidth: true },
             { name: 'photoUrl', label: 'Photo URL', fullWidth: true },
+            { name: 'socialLinks', label: 'Social links', type: 'sociallinks', fullWidth: true },
           ]}
         />
       )}
