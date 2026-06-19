@@ -106,6 +106,51 @@ public sealed class BillingController(
         return NoContent();
     }
 
+    /// <summary>The user's payment history — subscriptions, renewals and credit-pack purchases.</summary>
+    [HttpGet("orders")]
+    public async Task<ActionResult<IReadOnlyList<OrderDto>>> Orders(CancellationToken ct)
+    {
+        var orders = await db.PaymentEvents
+            .Where(e => e.UserId == me.UserId)
+            .OrderByDescending(e => e.CreatedAt)
+            .Select(e => new OrderDto(
+                e.Id,
+                e.ProcessedAt ?? e.CreatedAt,
+                e.EventType,
+                e.EventType,                 // friendly label is applied in memory (EF can't translate the switch)
+                e.Amount,
+                e.Status.ToString(),
+                e.CreditsGranted,
+                e.ProviderPaymentId))
+            .ToListAsync(ct);
+
+        return Ok(orders.Select(o => o with { Description = DescribeOrder(o.Type, o.Credits) }).ToList());
+    }
+
+    [HttpGet("orders/{id:guid}")]
+    public async Task<ActionResult<OrderDto>> Order(Guid id, CancellationToken ct)
+    {
+        var e = await db.PaymentEvents.FirstOrDefaultAsync(x => x.Id == id && x.UserId == me.UserId, ct);
+        if (e is null) return NotFound();
+        return Ok(new OrderDto(
+            e.Id,
+            e.ProcessedAt ?? e.CreatedAt,
+            e.EventType,
+            DescribeOrder(e.EventType, e.CreditsGranted),
+            e.Amount,
+            e.Status.ToString(),
+            e.CreditsGranted,
+            e.ProviderPaymentId));
+    }
+
+    private static string DescribeOrder(string eventType, int? credits) => eventType switch
+    {
+        "subscription_upgrade" => "Subscription",
+        "subscription_renewal" => "Subscription renewal",
+        "credit_purchase" => credits is { } c ? $"AI credit pack ({c} credits)" : "AI credit pack",
+        _ => eventType,
+    };
+
     private async Task<bool> OwnsPaymentAsync(string paymentId) =>
         await db.PaymentEvents.AnyAsync(e => e.ProviderPaymentId == paymentId && e.UserId == me.UserId);
 

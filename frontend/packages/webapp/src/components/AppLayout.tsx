@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  AppBar, Avatar, Box, Button, Container, Divider, IconButton, ListItemIcon, Menu, MenuItem,
+  AppBar, Avatar, Box, Button, Chip, Container, Divider, IconButton, ListItemIcon, Menu, MenuItem,
   Stack, Toolbar, Typography,
 } from '@mui/material'
-import { Logout } from '@mui/icons-material'
+import { CreditCard, Logout, ReceiptLong, Settings } from '@mui/icons-material'
 import { useAuth } from '../auth/authStore'
 import Logo from './Logo'
 
@@ -13,7 +13,14 @@ const navItems = [
   { label: 'Career Library', to: '/library' },
   { label: 'Resume Variants', to: '/variants' },
   { label: 'Templates', to: '/templates' },
-  { label: 'Billing', to: '/billing' },
+  { label: 'Account', to: '/account' },
+]
+
+// Account shortcuts shown in the avatar dropdown on every screen size.
+const accountMenuItems = [
+  { label: 'Account', to: '/account', icon: Settings },
+  { label: 'Billing', to: '/account/billing', icon: CreditCard },
+  { label: 'Orders', to: '/account/orders', icon: ReceiptLong },
 ]
 
 function initials(name: string) {
@@ -83,8 +90,17 @@ export default function AppLayout() {
                   <Box sx={{ px: 2, py: 1 }}>
                     <Typography variant="body2" fontWeight={700}>{user.fullName || 'Account'}</Typography>
                     <Typography variant="caption" color="text.secondary">{user.email}</Typography>
+                    <Box sx={{ mt: 1 }}>
+                      <Chip
+                        size="small"
+                        color={user.billing?.isPaid ? 'success' : 'default'}
+                        variant={user.billing?.isPaid ? 'filled' : 'outlined'}
+                        label={user.billing?.isPaid ? 'Subscribed' : `${user.billing?.creditsRemaining ?? 0} AI credits`}
+                      />
+                    </Box>
                   </Box>
                   <Divider />
+                  {/* Primary nav — only on mobile, where the top bar hides it. */}
                   {navItems.map((item) => (
                     <MenuItem
                       key={item.to}
@@ -96,6 +112,20 @@ export default function AppLayout() {
                       {item.label}
                     </MenuItem>
                   ))}
+                  <Divider sx={{ display: { md: 'none' } }} />
+                  {/* Account shortcuts — shown on every screen size. */}
+                  {accountMenuItems.map((item) => (
+                    <MenuItem
+                      key={item.to}
+                      component={RouterLink}
+                      to={item.to}
+                      onClick={() => setAnchor(null)}
+                    >
+                      <ListItemIcon><item.icon fontSize="small" /></ListItemIcon>
+                      {item.label}
+                    </MenuItem>
+                  ))}
+                  <Divider />
                   <MenuItem onClick={handleLogout}>
                     <ListItemIcon><Logout fontSize="small" /></ListItemIcon>
                     Log out

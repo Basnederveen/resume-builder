@@ -314,7 +314,7 @@ export default function VariantWorkspace() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setUpgradeOpen(false)}>Not now</Button>
-          <Button variant="contained" onClick={() => navigate('/billing')}>View plans</Button>
+          <Button variant="contained" onClick={() => navigate('/account/billing')}>View plans</Button>
         </DialogActions>
       </Dialog>
 

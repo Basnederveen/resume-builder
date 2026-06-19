@@ -51,4 +51,9 @@ public sealed class AiController(ICurrentUser me, IAiResumeService ai) : Control
     [HttpGet("usage")]
     public async Task<ActionResult<AiUsageSummary>> Usage(CancellationToken ct) =>
         Ok(await ai.GetUsageAsync(me.UserId, ct));
+
+    /// Per-user usage detail: totals, breakdown by feature/model, and recent calls.
+    [HttpGet("usage/detail")]
+    public async Task<ActionResult<AiUsageDetail>> UsageDetail(CancellationToken ct) =>
+        Ok(await ai.GetUsageDetailAsync(me.UserId, ct));
 }
