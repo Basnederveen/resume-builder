@@ -3,7 +3,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Link as RouterLink } from 'react-router-dom'
 import {
   Box, Card, Typography, TextField, Table, TableBody, TableCell, TableHead, TableRow,
-  TablePagination, CircularProgress, Alert, Chip, Link,
+  TablePagination, CircularProgress, Alert, Link,
 } from '@mui/material'
 import { adminApi } from '../services/adminApi'
 
@@ -44,7 +44,6 @@ export default function UsersPage() {
                   <TableCell>Joined</TableCell>
                   <TableCell align="right">Credits</TableCell>
                   <TableCell align="right">AI / mo</TableCell>
-                  <TableCell align="right">Subscription</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody sx={{ opacity: isFetching ? 0.6 : 1 }}>
@@ -54,15 +53,10 @@ export default function UsersPage() {
                     <TableCell>{new Date(u.createdAt).toLocaleDateString()}</TableCell>
                     <TableCell align="right">{u.aiCreditsBalance}</TableCell>
                     <TableCell align="right">{u.aiCallsThisMonth}</TableCell>
-                    <TableCell align="right">
-                      {u.subscriptionStatus
-                        ? <Chip size="small" color={u.subscriptionStatus === 'Active' ? 'success' : 'default'} label={u.subscriptionStatus} />
-                        : <Chip size="small" label="Free" />}
-                    </TableCell>
                   </TableRow>
                 ))}
                 {data!.items.length === 0 && (
-                  <TableRow><TableCell colSpan={5}><Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>No users found.</Typography></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={4}><Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>No users found.</Typography></TableCell></TableRow>
                 )}
               </TableBody>
             </Table>

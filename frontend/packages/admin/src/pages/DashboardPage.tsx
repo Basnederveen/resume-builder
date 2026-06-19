@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link as RouterLink } from 'react-router-dom'
 import {
-  Box, Grid, Card, CardContent, Typography, CircularProgress, Alert, Chip,
+  Box, Grid, Card, CardContent, Typography, CircularProgress, Alert,
   Table, TableBody, TableCell, TableHead, TableRow, Link,
 } from '@mui/material'
 import { adminApi } from '../services/adminApi'
@@ -35,7 +35,6 @@ export default function DashboardPage() {
 
       <Grid container spacing={2} sx={{ mb: 1 }}>
         <Grid item xs={12} sm={6} md={3}><StatCard label="Total users" value={data.totalUsers} sub={`+${data.newUsersThisMonth} this month`} /></Grid>
-        <Grid item xs={12} sm={6} md={3}><StatCard label="Active subscriptions" value={data.activeSubscriptions} /></Grid>
         <Grid item xs={12} sm={6} md={3}><StatCard label="Resume variants" value={data.totalVariants} /></Grid>
         <Grid item xs={12} sm={6} md={3}><StatCard label="Templates" value={data.totalTemplates} sub={`${data.systemTemplates} system`} /></Grid>
         <Grid item xs={12} sm={6} md={3}><StatCard label="AI calls today" value={data.aiCallsToday} /></Grid>
@@ -53,7 +52,6 @@ export default function DashboardPage() {
                 <TableCell>Email</TableCell>
                 <TableCell>Joined</TableCell>
                 <TableCell align="right">Credits</TableCell>
-                <TableCell align="right">Plan</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -62,11 +60,10 @@ export default function DashboardPage() {
                   <TableCell><Link component={RouterLink} to={`/users/${u.id}`}>{u.email}</Link></TableCell>
                   <TableCell>{new Date(u.createdAt).toLocaleDateString()}</TableCell>
                   <TableCell align="right">{u.aiCreditsBalance}</TableCell>
-                  <TableCell align="right">{u.isPaid ? <Chip size="small" color="success" label="Paid" /> : <Chip size="small" label="Free" />}</TableCell>
                 </TableRow>
               ))}
               {data.recentUsers.length === 0 && (
-                <TableRow><TableCell colSpan={4}><Typography variant="body2" color="text.secondary">No users yet.</Typography></TableCell></TableRow>
+                <TableRow><TableCell colSpan={3}><Typography variant="body2" color="text.secondary">No users yet.</Typography></TableCell></TableRow>
               )}
             </TableBody>
           </Table>
