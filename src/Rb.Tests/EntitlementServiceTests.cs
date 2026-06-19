@@ -9,7 +9,7 @@ public class EntitlementServiceTests
     private static async Task<(Rb.Data.ResumeDbContext db, Guid userId)> SeedUserAsync(int credits)
     {
         var db = SqliteDbContextFixture.CreateContext();
-        var user = new User { Email = $"u{credits}@example.com", PasswordHash = "x", AiCreditsBalance = credits };
+        var user = new User { Email = $"u-{Guid.NewGuid():N}@example.com", PasswordHash = "x", AiCreditsBalance = credits };
         db.Users.Add(user);
         await db.SaveChangesAsync();
         return (db, user.Id);

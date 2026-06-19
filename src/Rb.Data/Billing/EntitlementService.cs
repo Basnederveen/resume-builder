@@ -33,6 +33,6 @@ public sealed class EntitlementService(ResumeDbContext db) : IEntitlementService
         if (credits <= 0) return;
         await db.Users
             .Where(u => u.Id == userId)
-            .ExecuteUpdateAsync(s => s.SetProperty(u => u.AiCreditsBalance, u => u.AiCreditsBalance + credits));
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.AiCreditsBalance, u => u.AiCreditsBalance + credits), ct);
     }
 }
