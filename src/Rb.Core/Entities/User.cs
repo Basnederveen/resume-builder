@@ -1,5 +1,3 @@
-using Rb.Core.Entities.Billing;
-
 namespace Rb.Core.Entities;
 
 public class User
@@ -15,7 +13,4 @@ public class User
 
     /// <summary>Provider-agnostic customer id (e.g. Mollie customer) used for recurring billing.</summary>
     public string? PaymentCustomerId { get; set; }
-
-    /// <summary>The user's subscription, if any (0..1).</summary>
-    public Subscription? Subscription { get; set; }
 }
