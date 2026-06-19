@@ -2,10 +2,13 @@ import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  Alert, Box, Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
-  Divider, Drawer, IconButton, MenuItem, Paper, Stack, TextField, Tooltip, Typography,
+  Alert, Box, Button, CircularProgress, Collapse, Dialog, DialogActions, DialogContent, DialogTitle,
+  Divider, Drawer, IconButton, MenuItem, Paper, Stack, Switch, TextField, Tooltip, Typography,
 } from '@mui/material'
-import { ArrowBack, AutoAwesome, Chat as ChatIcon, Close, Edit, PictureAsPdf, Send } from '@mui/icons-material'
+import {
+  ArrowBack, AutoAwesome, Chat as ChatIcon, Close, Edit, ExpandMore, KeyboardArrowRight,
+  PictureAsPdf, Send,
+} from '@mui/icons-material'
 import { variantsApi, templatesApi, type VariantItemView } from '../lib/variants'
 import { aiApi, type AiChatTurn, type TailoredItem } from '../lib/ai'
 import { stylesApi } from '../lib/styles'
@@ -13,6 +16,7 @@ import { profilesApi } from '../lib/library'
 import type { Profile } from '../lib/types'
 import { getToken, ApiError } from '../lib/api'
 import { useAuth } from '../auth/authStore'
+import ResumePreview from '../components/ResumePreview'
 
 export default function VariantWorkspace() {
   const { id = '' } = useParams()
@@ -29,6 +33,7 @@ export default function VariantWorkspace() {
   const [editItem, setEditItem] = useState<VariantItemView | null>(null)
   const [override, setOverride] = useState('')
   const [upgradeOpen, setUpgradeOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
 
   // AI: "tailor all" review dialog + assistant chat panel
   const [tailorResults, setTailorResults] = useState<TailoredItem[] | null>(null)
@@ -107,6 +112,19 @@ export default function VariantWorkspace() {
     suggestLine.reset()
   }
 
+  function toggleCollapse(key: string) {
+    setCollapsed((cur) => {
+      const next = new Set(cur)
+      if (next.has(key)) next.delete(key); else next.add(key)
+      return next
+    })
+  }
+
+  // Flip a batch of items to a target included state (section + global toggles).
+  function setIncluded(list: VariantItemView[], isIncluded: boolean) {
+    list.forEach((i) => { if (i.isIncluded !== isIncluded) toggle.mutate({ itemId: i.id, isIncluded }) })
+  }
+
   async function sendChat() {
     const text = chatInput.trim()
     if (!text || chatBusy) return
@@ -130,12 +148,19 @@ export default function VariantWorkspace() {
   function ItemRow({ item, indent = false, canEdit = false }:
     { item: VariantItemView; indent?: boolean; canEdit?: boolean }) {
     return (
-      <Stack direction="row" alignItems="flex-start" spacing={0.5} sx={{ pl: indent ? 3 : 0 }}>
-        <Checkbox
+      <Stack direction="row" alignItems="center" spacing={0.5} sx={{ pl: indent ? 2.5 : 0, py: 0.1 }}>
+        <Switch
           size="small" checked={item.isIncluded}
           onChange={(e) => toggle.mutate({ itemId: item.id, isIncluded: e.target.checked })}
         />
-        <Typography variant="body2" sx={{ flexGrow: 1, mt: 0.6, opacity: item.isIncluded ? 1 : 0.45 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            flexGrow: 1,
+            color: item.isIncluded ? 'text.primary' : 'text.disabled',
+            textDecoration: item.isIncluded ? 'none' : 'line-through',
+          }}
+        >
           {item.label}
           {item.overrideText && (
             <Tooltip title={`Tailored. Master: ${item.sourceText ?? ''}`}>
@@ -150,120 +175,177 @@ export default function VariantWorkspace() {
     )
   }
 
-  function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  // A collapsible section with a master switch that toggles every item it contains.
+  function SectionPanel({ sectionKey, title, sectionItems, children }:
+    { sectionKey: string; title: string; sectionItems: VariantItemView[]; children: React.ReactNode }) {
+    const total = sectionItems.length
+    const includedCount = sectionItems.filter((i) => i.isIncluded).length
+    const allOn = total > 0 && includedCount === total
+    const open = !collapsed.has(sectionKey)
     return (
-      <Box mb={2}>
-        <Typography variant="overline" color="primary">{title}</Typography>
-        {children}
+      <Box sx={{ mb: 0.5 }}>
+        <Stack
+          direction="row" alignItems="center" spacing={0.5}
+          sx={{ borderRadius: 1, '&:hover': { bgcolor: 'action.hover' } }}
+        >
+          <IconButton size="small" onClick={() => toggleCollapse(sectionKey)} aria-label={open ? 'Collapse' : 'Expand'}>
+            {open ? <ExpandMore fontSize="small" /> : <KeyboardArrowRight fontSize="small" />}
+          </IconButton>
+          <Typography
+            variant="overline" color="primary"
+            sx={{ flexGrow: 1, cursor: 'pointer', lineHeight: 1.6 }}
+            onClick={() => toggleCollapse(sectionKey)}
+          >
+            {title}
+          </Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5 }}>
+            {includedCount}/{total}
+          </Typography>
+          <Tooltip title={allOn ? 'Hide all in section' : 'Show all in section'}>
+            <Switch size="small" checked={allOn} onChange={(e) => setIncluded(sectionItems, e.target.checked)} />
+          </Tooltip>
+        </Stack>
+        <Collapse in={open}>
+          <Box sx={{ pl: 0.5 }}>{children}</Box>
+        </Collapse>
       </Box>
     )
   }
 
+  const experiences = byType('Experience')
+  const projects = byType('Project')
+  const educations = byType('Education')
+  const skills = byType('Skill')
+  const expItems = [...experiences, ...experiences.flatMap((e) => bulletsFor(e.itemId))]
+  const projItems = [...projects, ...projects.flatMap((p) => bulletsFor(p.itemId))]
+
   const pdfHref = `/api/v1/export/${id}/pdf?token=${encodeURIComponent(getToken() ?? '')}`
 
   return (
-    <Box>
-      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
-        <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
-          <IconButton onClick={() => navigate('/variants')}><ArrowBack /></IconButton>
-          <TextField size="small" label="Name" defaultValue={v.name}
-            onBlur={(e) => e.target.value !== v.name && saveMeta.mutate({ name: e.target.value })} />
-          <TextField size="small" label="Target role" defaultValue={v.targetRole ?? ''}
-            onBlur={(e) => saveMeta.mutate({ targetRole: e.target.value })} />
-          <TextField size="small" select label="Profile" sx={{ minWidth: 160 }}
-            value={v.profileId ?? (profilesQ.data?.[0]?.id ?? '')}
-            onChange={(e) => saveMeta.mutate({ profileId: e.target.value })}>
-            {(profilesQ.data ?? []).map((p) => <MenuItem key={p.id} value={p.id}>{p.label}</MenuItem>)}
-          </TextField>
-          <TextField size="small" select label="Style" sx={{ minWidth: 180 }}
-            value={v.stylePresetId ?? ''}
-            onChange={(e) => saveMeta.mutate({ stylePresetId: e.target.value || null })}
-            helperText={v.stylePresetId ? 'Style controls the layout' : undefined}>
-            <MenuItem value=""><em>None (pick a layout)</em></MenuItem>
-            {(stylesQ.data ?? []).map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
-          </TextField>
-          {!v.stylePresetId && (
-            <TextField size="small" select label="Layout" sx={{ minWidth: 180 }}
-              value={v.templateId ?? (templatesQ.data?.[0]?.id ?? '')}
-              onChange={(e) => saveMeta.mutate({ templateId: e.target.value })}>
-              {(templatesQ.data ?? []).map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
-            </TextField>
-          )}
-          <Box flexGrow={1} />
-          <Button startIcon={tailorAll.isPending ? <CircularProgress size={16} /> : <AutoAwesome />}
-            onClick={() => tailorAll.mutate()} disabled={tailorAll.isPending}>
-            {tailorAll.isPending ? 'Tailoring…' : 'Tailor all with AI'}
-          </Button>
-          <Button startIcon={<ChatIcon />} onClick={() => setChatOpen(true)}>Assistant</Button>
-          <Button startIcon={<PictureAsPdf />} variant="contained" href={pdfHref} target="_blank" rel="noopener">
-            Export PDF
-          </Button>
-        </Stack>
-      </Paper>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: 'calc(100dvh - 150px)' }}>
+      {/* Header: back · editable name · primary actions */}
+      <Stack
+        direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap
+        sx={{ flexShrink: 0, mb: 2 }}
+      >
+        <IconButton onClick={() => navigate('/variants')} aria-label="Back to variants"><ArrowBack /></IconButton>
+        <TextField
+          variant="standard" defaultValue={v.name} placeholder="Untitled variant"
+          onBlur={(e) => e.target.value !== v.name && saveMeta.mutate({ name: e.target.value })}
+          sx={{ minWidth: 200, '& .MuiInput-input': { fontSize: '1.35rem', fontWeight: 700, py: 0.25 } }}
+        />
+        <Box sx={{ flexGrow: 1 }} />
+        <Button startIcon={tailorAll.isPending ? <CircularProgress size={16} /> : <AutoAwesome />}
+          onClick={() => tailorAll.mutate()} disabled={tailorAll.isPending}>
+          {tailorAll.isPending ? 'Tailoring…' : 'Tailor all with AI'}
+        </Button>
+        <Button startIcon={<ChatIcon />} onClick={() => setChatOpen(true)}>Assistant</Button>
+        <Button startIcon={<PictureAsPdf />} variant="contained" href={pdfHref} target="_blank" rel="noopener">
+          Export PDF
+        </Button>
+      </Stack>
 
       {tailorAll.isError && (
-        <Alert severity="error" sx={{ mb: 2 }}>
+        <Alert severity="error" sx={{ mb: 2, flexShrink: 0 }}>
           {(tailorAll.error as ApiError)?.message ?? 'AI request failed'}
         </Alert>
       )}
 
-      <Box display="grid" gridTemplateColumns={{ xs: '1fr', md: '380px 1fr' }} gap={2} alignItems="start">
-        {/* Left: composition tree */}
-        <Paper variant="outlined" sx={{ p: 2, maxHeight: '80vh', overflow: 'auto' }}>
-          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-            Toggle what appears; ✎ tailors a line for this variant only
-          </Typography>
+      <Box
+        sx={{
+          flex: 1, minHeight: 0,
+          display: 'grid', gridTemplateColumns: { xs: '1fr', md: '360px 1fr' }, gap: 2,
+        }}
+      >
+        {/* Left: settings + section outline (single scroll) */}
+        <Box sx={{ height: '100%', overflow: 'auto', pr: 0.5, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {/* Settings */}
+          <Paper variant="outlined" sx={{ p: 2 }}>
+            <Stack spacing={2}>
+              <Divider textAlign="left"><Typography variant="overline" color="text.secondary">Details</Typography></Divider>
+              <TextField label="Target role" defaultValue={v.targetRole ?? ''} fullWidth
+                onBlur={(e) => saveMeta.mutate({ targetRole: e.target.value })} />
+              <TextField select label="Profile" fullWidth
+                value={v.profileId ?? (profilesQ.data?.[0]?.id ?? '')}
+                onChange={(e) => saveMeta.mutate({ profileId: e.target.value })}>
+                {(profilesQ.data ?? []).map((p) => <MenuItem key={p.id} value={p.id}>{p.label}</MenuItem>)}
+              </TextField>
 
-          {summaryItems.length > 0 && (
-            <Section title="Summary">
-              {summaryItems.map((s) => <ItemRow key={s.id} item={s} canEdit />)}
-            </Section>
-          )}
+              <Divider textAlign="left"><Typography variant="overline" color="text.secondary">Appearance</Typography></Divider>
+              <TextField select label="Style" fullWidth
+                value={v.stylePresetId ?? ''}
+                onChange={(e) => saveMeta.mutate({ stylePresetId: e.target.value || null })}
+                helperText={v.stylePresetId ? 'Style controls the layout' : 'Pick a style, or choose a layout below'}>
+                <MenuItem value=""><em>None (pick a layout)</em></MenuItem>
+                {(stylesQ.data ?? []).map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
+              </TextField>
+              {!v.stylePresetId && (
+                <TextField select label="Layout" fullWidth
+                  value={v.templateId ?? (templatesQ.data?.[0]?.id ?? '')}
+                  onChange={(e) => saveMeta.mutate({ templateId: e.target.value })}>
+                  {(templatesQ.data ?? []).map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
+                </TextField>
+              )}
+            </Stack>
+          </Paper>
 
-          {byType('Experience').length > 0 && (
-            <Section title="Experience">
-              {byType('Experience').map((exp) => (
-                <Box key={exp.id}>
-                  <ItemRow item={exp} />
-                  {bulletsFor(exp.itemId).map((b) => <ItemRow key={b.id} item={b} indent canEdit />)}
-                </Box>
-              ))}
-            </Section>
-          )}
+          {/* Section outline */}
+          <Paper variant="outlined" sx={{ p: 2 }}>
+            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
+              <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>Sections</Typography>
+              <Button size="small" onClick={() => setIncluded(items, true)}>Show all</Button>
+              <Button size="small" color="inherit" onClick={() => setIncluded(items, false)}>Hide all</Button>
+            </Stack>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+              Toggle what appears; ✎ tailors a line for this variant only.
+            </Typography>
 
-          {byType('Project').length > 0 && (
-            <Section title="Projects">
-              {byType('Project').map((p) => (
-                <Box key={p.id}>
-                  <ItemRow item={p} />
-                  {bulletsFor(p.itemId).map((b) => <ItemRow key={b.id} item={b} indent canEdit />)}
-                </Box>
-              ))}
-            </Section>
-          )}
+            {summaryItems.length > 0 && (
+              <SectionPanel sectionKey="summary" title="Summary" sectionItems={summaryItems}>
+                {summaryItems.map((s) => <ItemRow key={s.id} item={s} canEdit />)}
+              </SectionPanel>
+            )}
 
-          {byType('Education').length > 0 && (
-            <Section title="Education">
-              {byType('Education').map((e) => <ItemRow key={e.id} item={e} />)}
-            </Section>
-          )}
+            {experiences.length > 0 && (
+              <SectionPanel sectionKey="experience" title="Experience" sectionItems={expItems}>
+                {experiences.map((exp) => (
+                  <Box key={exp.id}>
+                    <ItemRow item={exp} />
+                    {bulletsFor(exp.itemId).map((b) => <ItemRow key={b.id} item={b} indent canEdit />)}
+                  </Box>
+                ))}
+              </SectionPanel>
+            )}
 
-          {byType('Skill').length > 0 && (
-            <Section title="Skills">
-              {byType('Skill').map((s) => <ItemRow key={s.id} item={s} />)}
-            </Section>
-          )}
-        </Paper>
+            {projects.length > 0 && (
+              <SectionPanel sectionKey="projects" title="Projects" sectionItems={projItems}>
+                {projects.map((p) => (
+                  <Box key={p.id}>
+                    <ItemRow item={p} />
+                    {bulletsFor(p.itemId).map((b) => <ItemRow key={b.id} item={b} indent canEdit />)}
+                  </Box>
+                ))}
+              </SectionPanel>
+            )}
+
+            {educations.length > 0 && (
+              <SectionPanel sectionKey="education" title="Education" sectionItems={educations}>
+                {educations.map((e) => <ItemRow key={e.id} item={e} />)}
+              </SectionPanel>
+            )}
+
+            {skills.length > 0 && (
+              <SectionPanel sectionKey="skills" title="Skills" sectionItems={skills}>
+                {skills.map((s) => <ItemRow key={s.id} item={s} />)}
+              </SectionPanel>
+            )}
+          </Paper>
+        </Box>
 
         {/* Right: live preview */}
-        <Paper variant="outlined" sx={{ p: 1, height: '80vh', overflow: 'hidden' }}>
-          {renderQ.data ? (
-            <iframe title="preview" srcDoc={renderQ.data}
-              style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }} />
-          ) : (
-            <Typography color="text.secondary" p={2}>Rendering…</Typography>
-          )}
-        </Paper>
+        <Box sx={{ height: '100%', minWidth: 0 }}>
+          <ResumePreview html={renderQ.data} loading={!renderQ.data} />
+        </Box>
       </Box>
 
       {/* Tailor a single line */}
