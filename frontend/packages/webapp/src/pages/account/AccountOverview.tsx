@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Box, Button, Card, CardContent, Chip, Stack, Typography } from '@mui/material'
+import { Box, Button, Card, CardContent, Stack, Typography } from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
 import { accountApi } from '../../lib/account'
 import { useAuth } from '../../auth/authStore'
@@ -23,10 +23,6 @@ export default function AccountOverview() {
   return (
     <Stack spacing={3}>
       <Box display="grid" gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr', md: 'repeat(3, 1fr)' }} gap={3}>
-        <StatCard label="Plan">
-          <Chip variant="outlined" label={`${billing?.creditsRemaining ?? 0} AI credits`} />
-        </StatCard>
-
         <StatCard label="AI credits">
           <Typography variant="h4" fontWeight={700}>{billing?.creditsRemaining ?? 0}</Typography>
           <Button component={RouterLink} to="/account/billing" size="small" sx={{ mt: 1, px: 0 }}>
