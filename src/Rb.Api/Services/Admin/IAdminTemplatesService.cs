@@ -19,7 +19,6 @@ public interface IAdminTemplatesService
     AdminTemplateValidationResult Validate(AdminTemplateInput input);
     AdminTemplatePreviewResult Preview(AdminTemplateInput input);
 
-    /// <summary>True for the three code-managed templates the seeder re-upserts on every startup.</summary>
-    static bool IsBuiltIn(Guid id) =>
-        id == Data.SystemTemplates.DefaultId || id == Data.SystemTemplates.ModernId || id == Data.SystemTemplates.MinimalId;
+    /// <summary>True for the code-managed templates the seeder re-upserts on every startup.</summary>
+    static bool IsBuiltIn(Guid id) => Data.SystemTemplates.IsBuiltIn(id);
 }

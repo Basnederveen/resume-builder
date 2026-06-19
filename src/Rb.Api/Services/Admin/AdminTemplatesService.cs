@@ -12,7 +12,7 @@ public sealed class AdminTemplatesService(ResumeDbContext db) : IAdminTemplatesS
         await db.Templates
             .OrderByDescending(t => t.IsSystem).ThenBy(t => t.Name)
             .Select(t => new AdminTemplateDto(t.Id, t.Name, t.IsSystem, t.UserId, t.CreatedAt,
-                t.Id == SystemTemplates.DefaultId || t.Id == SystemTemplates.ModernId || t.Id == SystemTemplates.MinimalId))
+                SystemTemplates.BuiltInIds.Contains(t.Id)))
             .ToListAsync(ct);
 
     public async Task<AdminTemplateDetailDto?> GetAsync(Guid id, CancellationToken ct = default)
