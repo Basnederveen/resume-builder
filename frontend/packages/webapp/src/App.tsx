@@ -16,12 +16,6 @@ import Billing from './pages/Billing'
 import TemplateStudio from './pages/TemplateStudio'
 import PresetEditor from './pages/PresetEditor'
 
-// Public root: marketing landing for visitors, redirect to the app for signed-in users.
-function RootRoute() {
-  const user = useAuth((s) => s.user)
-  return user ? <Navigate to="/dashboard" replace /> : <Landing />
-}
-
 export default function App() {
   const { initialized, loadMe } = useAuth()
 
@@ -39,7 +33,7 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/" element={<RootRoute />} />
+      <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route element={<ProtectedRoute />}>

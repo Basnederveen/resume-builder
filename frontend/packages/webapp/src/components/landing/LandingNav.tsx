@@ -5,6 +5,7 @@ import {
 } from '@mui/material'
 import { Menu as MenuIcon } from '@mui/icons-material'
 import Logo from '../Logo'
+import { useAuth } from '../../auth/authStore'
 
 const links = [
   { label: 'Features', href: '#features' },
@@ -14,6 +15,7 @@ const links = [
 
 export default function LandingNav() {
   const [open, setOpen] = useState(false)
+  const user = useAuth((s) => s.user)
 
   return (
     <AppBar position="sticky" sx={{ bgcolor: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(8px)' }}>
@@ -31,12 +33,20 @@ export default function LandingNav() {
             ))}
           </Stack>
           <Stack direction="row" spacing={1} sx={{ display: { xs: 'none', sm: 'flex' } }}>
-            <Button component={RouterLink} to="/login" color="inherit">
-              Log in
-            </Button>
-            <Button component={RouterLink} to="/register" variant="contained">
-              Get started
-            </Button>
+            {user ? (
+              <Button component={RouterLink} to="/dashboard" variant="contained">
+                Go to dashboard
+              </Button>
+            ) : (
+              <>
+                <Button component={RouterLink} to="/login" color="inherit">
+                  Log in
+                </Button>
+                <Button component={RouterLink} to="/register" variant="contained">
+                  Get started
+                </Button>
+              </>
+            )}
           </Stack>
           <IconButton sx={{ display: { xs: 'inline-flex', sm: 'none' } }} onClick={() => setOpen(true)}>
             <MenuIcon />
@@ -52,12 +62,20 @@ export default function LandingNav() {
                 <ListItemText primary={l.label} />
               </ListItemButton>
             ))}
-            <ListItemButton component={RouterLink} to="/login">
-              <ListItemText primary="Log in" />
-            </ListItemButton>
-            <ListItemButton component={RouterLink} to="/register">
-              <ListItemText primary="Get started" primaryTypographyProps={{ fontWeight: 700, color: 'primary' }} />
-            </ListItemButton>
+            {user ? (
+              <ListItemButton component={RouterLink} to="/dashboard">
+                <ListItemText primary="Go to dashboard" primaryTypographyProps={{ fontWeight: 700, color: 'primary' }} />
+              </ListItemButton>
+            ) : (
+              <>
+                <ListItemButton component={RouterLink} to="/login">
+                  <ListItemText primary="Log in" />
+                </ListItemButton>
+                <ListItemButton component={RouterLink} to="/register">
+                  <ListItemText primary="Get started" primaryTypographyProps={{ fontWeight: 700, color: 'primary' }} />
+                </ListItemButton>
+              </>
+            )}
           </List>
         </Box>
       </Drawer>
