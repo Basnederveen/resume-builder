@@ -4,8 +4,8 @@
 #   docker compose -f docker/docker-compose.prod.yml --profile migrate run --rm migrator
 #   docker compose -f docker/docker-compose.prod.yml up -d --build
 #
-# On the shared Hetzner box you can drop the `db` service and point ConnectionStrings__ResumeDb
-# at the existing Postgres on the shared network instead.
+# To use an existing/managed Postgres instead of the bundled `db` service, drop the `db` service
+# and point ConnectionStrings__ResumeDb at your database.
 services:
   db:
     image: postgres:16-alpine

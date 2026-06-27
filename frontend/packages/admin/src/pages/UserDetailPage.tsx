@@ -1,10 +1,8 @@
-import { useState } from 'react'
 import { useParams, Link as RouterLink } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useSnackbar } from 'notistack'
+import { useQuery } from '@tanstack/react-query'
 import {
-  Box, Card, CardContent, Grid, Typography, CircularProgress, Alert, Button, TextField,
-  Table, TableBody, TableCell, TableHead, TableRow, Divider, Link,
+  Box, Card, CardContent, Grid, Typography, CircularProgress, Alert, Chip,
+  Table, TableBody, TableCell, TableHead, TableRow, Link,
 } from '@mui/material'
 import { adminApi } from '../services/adminApi'
 
@@ -19,25 +17,11 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 
 export default function UserDetailPage() {
   const { userId = '' } = useParams()
-  const qc = useQueryClient()
-  const { enqueueSnackbar } = useSnackbar()
-  const [delta, setDelta] = useState('10')
 
   const { data, isLoading, error } = useQuery({ queryKey: ['user', userId], queryFn: () => adminApi.getUser(userId) })
 
-  const adjust = useMutation({
-    mutationFn: (d: number) => adminApi.adjustCredits(userId, d),
-    onSuccess: (res) => {
-      enqueueSnackbar(`Credits updated to ${res.aiCreditsBalance}`, { variant: 'success' })
-      qc.invalidateQueries({ queryKey: ['user', userId] })
-    },
-    onError: (e) => enqueueSnackbar(e instanceof Error ? e.message : 'Failed', { variant: 'error' }),
-  })
-
   if (isLoading) return <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}><CircularProgress /></Box>
   if (error || !data) return <Alert severity="error">{error instanceof Error ? error.message : 'Failed to load user'}</Alert>
-
-  const parsedDelta = parseInt(delta, 10)
 
   return (
     <Box>
@@ -50,43 +34,25 @@ export default function UserDetailPage() {
             <Typography variant="h6" sx={{ mb: 2 }}>Account</Typography>
             <Field label="User ID" value={data.id} />
             <Field label="Joined" value={new Date(data.createdAt).toLocaleString()} />
-            <Field label="Payment customer" value={data.paymentCustomerId} />
             <Field label="Profiles / Variants / Templates" value={`${data.profileCount} / ${data.variantCount} / ${data.templateCount}`} />
           </CardContent></Card>
         </Grid>
 
         <Grid item xs={12} md={6}>
           <Card><CardContent>
-            <Typography variant="h6" sx={{ mb: 1 }}>AI credits</Typography>
-            <Typography variant="h3" sx={{ mb: 2 }}>{data.aiCreditsBalance}</Typography>
-            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-              <TextField size="small" type="number" label="Delta" value={delta} onChange={(e) => setDelta(e.target.value)} sx={{ width: 120 }} />
-              <Button variant="contained" disabled={adjust.isPending || Number.isNaN(parsedDelta) || parsedDelta === 0}
-                onClick={() => adjust.mutate(parsedDelta)}>
-                Apply
-              </Button>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+              <Typography variant="h6">AI</Typography>
+              <Chip
+                size="small"
+                color={data.hasAiKey ? 'success' : 'default'}
+                variant={data.hasAiKey ? 'filled' : 'outlined'}
+                label={data.hasAiKey ? 'API key set' : 'No API key'}
+              />
             </Box>
-            <Typography variant="caption" color="text.secondary">Use a negative delta to deduct. Balance is clamped at 0.</Typography>
-            <Divider sx={{ my: 2 }} />
             <Typography variant="body2">AI calls (all time): <strong>{data.aiCallsTotal}</strong></Typography>
             <Typography variant="body2" color="text.secondary">
               {data.inputTokensTotal.toLocaleString()} input / {data.outputTokensTotal.toLocaleString()} output tokens
             </Typography>
-          </CardContent></Card>
-        </Grid>
-
-        <Grid item xs={12} md={6}>
-          <Card><CardContent>
-            <Typography variant="h6" sx={{ mb: 1 }}>Recent credit purchases</Typography>
-            <Table size="small">
-              <TableHead><TableRow><TableCell>Pack</TableCell><TableCell align="right">Qty</TableCell><TableCell align="right">Amount</TableCell><TableCell>Status</TableCell></TableRow></TableHead>
-              <TableBody>
-                {data.recentPurchases.map((p, i) => (
-                  <TableRow key={i}><TableCell>{p.packId}</TableCell><TableCell align="right">{p.quantity}</TableCell><TableCell align="right">€{p.totalAmount.toFixed(2)}</TableCell><TableCell>{p.status}</TableCell></TableRow>
-                ))}
-                {data.recentPurchases.length === 0 && <TableRow><TableCell colSpan={4}><Typography variant="body2" color="text.secondary">None.</Typography></TableCell></TableRow>}
-              </TableBody>
-            </Table>
           </CardContent></Card>
         </Grid>
 

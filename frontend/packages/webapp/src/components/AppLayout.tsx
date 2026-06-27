@@ -4,7 +4,7 @@ import {
   AppBar, Avatar, Box, Button, Chip, Container, Divider, IconButton, ListItemIcon, Menu, MenuItem,
   Stack, Toolbar, Typography,
 } from '@mui/material'
-import { CreditCard, Logout, ReceiptLong, Settings } from '@mui/icons-material'
+import { Insights, Key, Logout, Settings } from '@mui/icons-material'
 import { useAuth } from '../auth/authStore'
 import Logo from './Logo'
 
@@ -19,8 +19,8 @@ const navItems = [
 // Account shortcuts shown in the avatar dropdown on every screen size.
 const accountMenuItems = [
   { label: 'Account', to: '/account', icon: Settings },
-  { label: 'Billing', to: '/account/billing', icon: CreditCard },
-  { label: 'Orders', to: '/account/orders', icon: ReceiptLong },
+  { label: 'AI key', to: '/account/ai-key', icon: Key },
+  { label: 'AI usage', to: '/account/usage', icon: Insights },
 ]
 
 function initials(name: string) {
@@ -93,9 +93,9 @@ export default function AppLayout() {
                     <Box sx={{ mt: 1 }}>
                       <Chip
                         size="small"
-                        color="default"
+                        color={user.ai?.hasKey ? 'success' : 'default'}
                         variant="outlined"
-                        label={`${user.billing?.creditsRemaining ?? 0} AI credits`}
+                        label={user.ai?.hasKey ? 'AI key set' : 'No AI key'}
                       />
                     </Box>
                   </Box>

@@ -13,7 +13,7 @@ export function setToken(token: string | null) {
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public code?: string) {
     super(message)
   }
 }
@@ -32,13 +32,15 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
   if (!res.ok) {
     let message = `${res.status} ${res.statusText}`
+    let code: string | undefined
     try {
       const data = await res.json()
       if (data?.error) message = data.error
+      if (data?.code) code = data.code
     } catch {
       /* ignore non-JSON error bodies */
     }
-    throw new ApiError(res.status, message)
+    throw new ApiError(res.status, message, code)
   }
 
   if (res.status === 204) return undefined as T

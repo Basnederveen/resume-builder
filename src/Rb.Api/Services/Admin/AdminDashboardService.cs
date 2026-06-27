@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Rb.Contracts.Admin;
-using Rb.Core.Entities.Billing;
 using Rb.Data;
 
 namespace Rb.Api.Services.Admin;
@@ -30,21 +29,13 @@ public sealed class AdminDashboardService(ResumeDbContext db, IHostEnvironment e
         var inputTokens = await aiThisMonth.SumAsync(a => (long)a.InputTokens, ct);
         var outputTokens = await aiThisMonth.SumAsync(a => (long)a.OutputTokens, ct);
 
-        // Revenue = completed provider payments (credit purchases).
-        var completedPayments = db.PaymentEvents.Where(p => p.Status == PaymentEventStatus.Completed);
-        var revenueThisMonth = await completedPayments
-            .Where(p => p.ProcessedAt != null && p.ProcessedAt >= startOfMonth)
-            .SumAsync(p => (decimal?)p.Amount, ct) ?? 0m;
-        var revenueTotal = await completedPayments.SumAsync(p => (decimal?)p.Amount, ct) ?? 0m;
-
         var recentUsers = await db.Users
             .OrderByDescending(u => u.CreatedAt)
             .Take(5)
             .Select(u => new AdminRecentUserDto(
                 u.Id,
                 u.Email,
-                u.CreatedAt,
-                u.AiCreditsBalance))
+                u.CreatedAt))
             .ToListAsync(ct);
 
         return new AdminDashboardStats(
@@ -57,8 +48,6 @@ public sealed class AdminDashboardService(ResumeDbContext db, IHostEnvironment e
             aiCallsThisMonth,
             inputTokens,
             outputTokens,
-            revenueThisMonth,
-            revenueTotal,
             env.EnvironmentName,
             FormatUptime(now - StartedAt),
             recentUsers);

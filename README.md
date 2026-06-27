@@ -1,23 +1,28 @@
 # ResumeBuilder
 
 A source-of-truth career system: maintain one career library, spin off unlimited tailored resume
-variants (toggle/reorder blocks), render via templates, export clean PDFs. AI tailoring (grounded,
-non-fabricating) is a paid layer added in v2.
+variants (toggle/reorder blocks), render via templates, and export clean PDFs. Optional AI tailoring
+(grounded, non-fabricating) runs on your **own Anthropic API key** — bring your own key, no billing.
 
-See [`PRODUCT-PLAN.md`](./PRODUCT-PLAN.md) for the full product/architecture plan and
-[`TASKS-V1.md`](./TASKS-V1.md) for the v1 build breakdown.
+## Features
+
+- **Career library** — one place for experiences, projects, education, skills and reusable bullets.
+- **Resume variants** — compose a tailored resume by including/reordering library items; overrides
+  per variant never mutate the source.
+- **Templates & styling** — multiple templates with layout, section-reorder and typography controls.
+- **PDF export** — clean, print-ready PDFs via Playwright.
+- **AI tailoring (BYOK)** — rewrite a line, tailor a whole variant, chat with a resume coach, or
+  build a variant from a pasted job description. Each user adds their own Anthropic API key in
+  account settings; it is stored encrypted and used only for that user's requests.
+- **Admin panel** — a separate system-admin SPA for users, templates and AI-usage stats.
 
 ## Stack
-
-Mirrors the Quoter project (same Hetzner deployment target).
 
 - **Backend:** ASP.NET Core .NET 8 — `Rb.Api`, `Rb.Core`, `Rb.Data`, `Rb.Contracts`, `Rb.Migrator`.
 - **Data:** PostgreSQL + EF Core. Central package versions in `Directory.Packages.props`.
 - **Frontend:** pnpm + Vite + React 18 + TypeScript + MUI + Tailwind + react-router + TanStack Query.
-- **PDF:** Playwright .NET (Epic 5). **Billing:** Stripe (v2). **AI:** Claude (v2).
-
-> Note: `BasAutomation.Core` (private Azure DevOps repo) is intentionally **not** wired in yet —
-> it requires credentials. Add it as a `Core/` submodule when ready; v1 does not depend on it.
+- **PDF:** Playwright .NET.
+- **AI:** Anthropic Claude (per-user key; nothing is sent without a key configured).
 
 ## Prerequisites
 
@@ -43,6 +48,9 @@ pnpm dev
 
 Open http://localhost:5173 — the Dashboard shows a green "pong" chip when it reaches the API.
 
+To use the AI features, sign in and add your Anthropic API key under **Account → AI key**
+(create one at https://console.anthropic.com/settings/keys).
+
 ## Build / test
 
 ```bash
@@ -50,3 +58,7 @@ dotnet build ResumeBuilder.sln          # backend
 cd frontend && pnpm -r build            # frontend (tsc + vite)
 cd frontend && pnpm -r test             # vitest
 ```
+
+## License
+
+MIT — see [`LICENSE`](./LICENSE).

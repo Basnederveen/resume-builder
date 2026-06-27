@@ -4,7 +4,7 @@ using Rb.Data;
 
 namespace Rb.Api.Services.Admin;
 
-public sealed class AdminUsersService(ResumeDbContext db, ILogger<AdminUsersService> logger) : IAdminUsersService
+public sealed class AdminUsersService(ResumeDbContext db) : IAdminUsersService
 {
     public async Task<PagedResult<AdminUserListItemDto>> ListAsync(string? search, int page, int pageSize, CancellationToken ct = default)
     {
@@ -29,7 +29,6 @@ public sealed class AdminUsersService(ResumeDbContext db, ILogger<AdminUsersServ
                 u.Id,
                 u.Email,
                 u.CreatedAt,
-                u.AiCreditsBalance,
             })
             .ToListAsync(ct);
 
@@ -44,7 +43,7 @@ public sealed class AdminUsersService(ResumeDbContext db, ILogger<AdminUsersServ
 
         var items = users
             .Select(u => new AdminUserListItemDto(
-                u.Id, u.Email, u.CreatedAt, u.AiCreditsBalance,
+                u.Id, u.Email, u.CreatedAt,
                 callsByUser.GetValueOrDefault(u.Id)))
             .ToList();
 
@@ -72,40 +71,18 @@ public sealed class AdminUsersService(ResumeDbContext db, ILogger<AdminUsersServ
             .Select(a => new AdminAiUsageRowDto(a.Feature, a.Model, a.InputTokens, a.OutputTokens, a.CreatedAt))
             .ToListAsync(ct);
 
-        var recentPurchases = await db.CreditPurchases
-            .Where(c => c.UserId == userId)
-            .OrderByDescending(c => c.CreatedAt)
-            .Take(10)
-            .Select(c => new AdminCreditPurchaseDto(c.PackId, c.Quantity, c.TotalAmount, c.Status.ToString(), c.CreatedAt))
-            .ToListAsync(ct);
-
         return new AdminUserDetailDto(
             user.Id,
             user.Email,
             user.CreatedAt,
-            user.AiCreditsBalance,
-            user.PaymentCustomerId,
+            user.AnthropicApiKeyEncrypted != null,
             profileCount,
             variantCount,
             templateCount,
             aiCallsTotal,
             inputTotal,
             outputTotal,
-            recentAi,
-            recentPurchases);
-    }
-
-    public async Task<int?> AdjustCreditsAsync(Guid userId, int delta, CancellationToken ct = default)
-    {
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
-        if (user is null) return null;
-
-        var newBalance = Math.Max(0, user.AiCreditsBalance + delta);
-        logger.LogInformation("Admin credit adjustment for user {UserId}: {Old} -> {New} (delta {Delta})",
-            userId, user.AiCreditsBalance, newBalance, delta);
-        user.AiCreditsBalance = newBalance;
-        await db.SaveChangesAsync(ct);
-        return newBalance;
+            recentAi);
     }
 
     private static DateTime StartOfMonth()

@@ -7,7 +7,6 @@ import UsersPage from './pages/UsersPage'
 import UserDetailPage from './pages/UserDetailPage'
 import TemplatesPage from './pages/TemplatesPage'
 import TemplateEditPage from './pages/TemplateEditPage'
-import BillingPage from './pages/BillingPage'
 
 function guarded(element: React.ReactNode) {
   return (
@@ -27,7 +26,6 @@ export default function App() {
       <Route path="/templates" element={guarded(<TemplatesPage />)} />
       <Route path="/templates/new" element={guarded(<TemplateEditPage />)} />
       <Route path="/templates/:id" element={guarded(<TemplateEditPage />)} />
-      <Route path="/billing" element={guarded(<BillingPage />)} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

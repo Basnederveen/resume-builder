@@ -17,16 +17,18 @@ function StatCard({ label, children }: { label: string; children: React.ReactNod
 
 export default function AccountOverview() {
   const { user } = useAuth()
-  const billing = user?.billing
+  const hasKey = user?.ai?.hasKey ?? false
   const usageQ = useQuery({ queryKey: ['ai-usage-detail'], queryFn: accountApi.usageDetail })
 
   return (
     <Stack spacing={3}>
       <Box display="grid" gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr', md: 'repeat(3, 1fr)' }} gap={3}>
-        <StatCard label="AI credits">
-          <Typography variant="h4" fontWeight={700}>{billing?.creditsRemaining ?? 0}</Typography>
-          <Button component={RouterLink} to="/account/billing" size="small" sx={{ mt: 1, px: 0 }}>
-            Top up
+        <StatCard label="AI key">
+          <Typography variant="h4" fontWeight={700} color={hasKey ? 'success.main' : 'text.secondary'}>
+            {hasKey ? 'Set' : 'Not set'}
+          </Typography>
+          <Button component={RouterLink} to="/account/ai-key" size="small" sx={{ mt: 1, px: 0 }}>
+            {hasKey ? 'Manage key' : 'Add key'}
           </Button>
         </StatCard>
 
@@ -42,8 +44,7 @@ export default function AccountOverview() {
         <CardContent>
           <Typography variant="h6" fontWeight={700} gutterBottom>Manage your account</Typography>
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-            <Button component={RouterLink} to="/account/billing" variant="outlined">Billing &amp; plan</Button>
-            <Button component={RouterLink} to="/account/orders" variant="outlined">Order history</Button>
+            <Button component={RouterLink} to="/account/ai-key" variant="outlined">AI key</Button>
             <Button component={RouterLink} to="/account/usage" variant="outlined">AI usage</Button>
             <Button component={RouterLink} to="/account/profile" variant="outlined">Profile &amp; security</Button>
           </Stack>

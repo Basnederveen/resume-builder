@@ -4,10 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Rb.Api.Auth;
-using Rb.Api.Billing;
 using Rb.Api.Services.Admin;
 using Rb.Core.Auth;
-using Rb.Core.Billing;
 using Rb.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -35,17 +33,12 @@ builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<Rb.Core.Resume.IResumeService, Rb.Data.ResumeService>();
 builder.Services.AddSingleton<Rb.Core.Resume.IPdfRenderer>(_ => new Rb.Api.Pdf.PlaywrightPdfRenderer());
 
-// --- Billing / payments ---
-builder.Services.Configure<BillingOptions>(builder.Configuration.GetSection(BillingOptions.SectionName));
-builder.Services.Configure<MollieOptions>(builder.Configuration.GetSection(MollieOptions.SectionName));
-builder.Services.AddScoped<IEntitlementService, Rb.Data.Billing.EntitlementService>();
-builder.Services.AddScoped<IPaymentReturnUrlValidator, PaymentReturnUrlValidator>();
-builder.Services.AddScoped<IPaymentProvider, MolliePaymentProvider>(); // swap to a Stripe provider here later
-
-// --- AI (Claude) ---
+// --- AI (Claude), bring-your-own-key ---
+builder.Services.AddDataProtection(); // encrypts each user's stored Anthropic key at rest
 builder.Services.Configure<Rb.Api.Ai.AnthropicOptions>(
     builder.Configuration.GetSection(Rb.Api.Ai.AnthropicOptions.SectionName));
 builder.Services.AddSingleton<Rb.Core.Ai.IClaudeClient, Rb.Api.Ai.AnthropicClaudeClient>(); // infra, like IPdfRenderer
+builder.Services.AddScoped<Rb.Core.Ai.IUserAiKeyStore, Rb.Api.Ai.UserAiKeyStore>();           // per-user key (encrypted)
 builder.Services.AddScoped<Rb.Core.Ai.IAiResumeService, Rb.Data.Ai.AiResumeService>();        // data-backed, like IResumeService
 
 // --- Admin panel (separate "system admin": config creds + SystemAdmin-policy JWT, not a real user) ---
@@ -163,11 +156,15 @@ if (app.Environment.IsDevelopment())
     app.UseCors(DevCorsPolicy);
 }
 
-// Apply migrations + seed system templates on startup (dev convenience; in prod the Migrator runs).
+// No EF migrations yet (pre-release): create the schema directly from the model on startup, then
+// seed system templates. Set Database:RecreateOnStartup=true to drop & recreate a fresh empty DB
+// on each start (dev convenience). Migrations get reintroduced at the first tagged release.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ResumeDbContext>();
-    await db.Database.MigrateAsync();
+    if (app.Configuration.GetValue<bool>("Database:RecreateOnStartup"))
+        await db.Database.EnsureDeletedAsync();
+    await db.Database.EnsureCreatedAsync();
     await Rb.Data.DbSeeder.SeedAsync(db);
 
     if (app.Environment.IsDevelopment())

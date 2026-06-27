@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Anthropic;
 using Anthropic.Models.Messages;
@@ -7,29 +8,25 @@ using Rb.Core.Ai;
 namespace Rb.Api.Ai;
 
 /// The only file that touches the Anthropic SDK. Wraps the Messages API behind IClaudeClient.
-/// Registered as a singleton (the SDK client is thread-safe and holds no per-request state).
+/// Bring-your-own-key: every call carries the caller's own Anthropic key, so SDK clients are built
+/// per key and cached (the SDK client is thread-safe and holds no per-request state).
 public sealed class AnthropicClaudeClient : IClaudeClient
 {
-    private readonly AnthropicClient? _client;
     private readonly AnthropicOptions _options;
+    private readonly ConcurrentDictionary<string, AnthropicClient> _clients = new(StringComparer.Ordinal);
 
-    public AnthropicClaudeClient(IOptions<AnthropicOptions> options)
+    public AnthropicClaudeClient(IOptions<AnthropicOptions> options) => _options = options.Value;
+
+    private AnthropicClient ClientFor(string apiKey)
     {
-        _options = options.Value;
-        // Build the client only if a key is configured. The key is validated lazily (see Client) so
-        // that non-Claude paths (usage totals, tenant 404s) still work when no key is set — only an
-        // actual Claude call fails, and with a clear message.
-        _client = string.IsNullOrWhiteSpace(_options.ApiKey) ? null : new AnthropicClient { ApiKey = _options.ApiKey };
+        if (string.IsNullOrWhiteSpace(apiKey)) throw new MissingAiKeyException();
+        return _clients.GetOrAdd(apiKey, k => new AnthropicClient { ApiKey = k });
     }
 
-    private AnthropicClient Client => _client ?? throw new InvalidOperationException(
-        "Anthropic API key is not configured. Set the Anthropic__ApiKey environment variable " +
-        "(or 'Anthropic:ApiKey' via user-secrets) before using AI features.");
-
-    public async Task<ClaudeResult> CompleteAsync(string system, IReadOnlyList<ClaudeMessage> messages,
+    public async Task<ClaudeResult> CompleteAsync(string apiKey, string system, IReadOnlyList<ClaudeMessage> messages,
         int maxTokens = 1024, CancellationToken ct = default)
     {
-        var response = await Client.Messages.Create(BuildParams(system, messages, maxTokens), cancellationToken: ct);
+        var response = await ClientFor(apiKey).Messages.Create(BuildParams(system, messages, maxTokens), cancellationToken: ct);
         return ToResult(response);
     }
 
@@ -45,14 +42,14 @@ public sealed class AnthropicClaudeClient : IClaudeClient
         return new ClaudeResult(text, (int)(usage?.InputTokens ?? 0), (int)(usage?.OutputTokens ?? 0), _options.Model);
     }
 
-    public async Task<ClaudeResult> CompleteJsonAsync(string system, IReadOnlyList<ClaudeMessage> messages,
+    public async Task<ClaudeResult> CompleteJsonAsync(string apiKey, string system, IReadOnlyList<ClaudeMessage> messages,
         string jsonSchema, int maxTokens = 4096, CancellationToken ct = default)
     {
         using var doc = JsonDocument.Parse(jsonSchema);
         var schema = doc.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
 
         var outputConfig = new OutputConfig { Format = new JsonOutputFormat { Schema = schema } };
-        var response = await Client.Messages.Create(BuildParams(system, messages, maxTokens, outputConfig), cancellationToken: ct);
+        var response = await ClientFor(apiKey).Messages.Create(BuildParams(system, messages, maxTokens, outputConfig), cancellationToken: ct);
         return ToResult(response);
     }
 

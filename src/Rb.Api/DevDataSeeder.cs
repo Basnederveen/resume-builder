@@ -35,7 +35,6 @@ public static class DevDataSeeder
                 Id = Id("user"),
                 Email = DemoEmail,
                 PasswordHash = hasher.Hash(DemoPassword),
-                AiCreditsBalance = 3,
             };
             db.Users.Add(user);
         }
@@ -46,27 +45,27 @@ public static class DevDataSeeder
         {
             Id = Id("profile:professional"), UserId = uid, Label = "Professional", SortOrder = 0,
             FullName = "Bas Nederveen", Headline = "Mechanical Engineer & CAD Automation Developer",
-            Email = "basnederveen@gmail.com", Phone = "+31 6 36 30 30 27", Location = "Rotterdam, NL",
-            Website = "https://basautomationservices.com",
+            Email = "demo@example.com", Phone = "+31 6 12 34 56 78", Location = "Rotterdam, NL",
+            Website = "https://example.com",
             SocialLinks =
             [
-                new SocialLink { Platform = "linkedin", Url = "https://www.linkedin.com/in/bas-nederveen936638b7" },
-                new SocialLink { Platform = "github", Url = "https://github.com/basnederveen" },
+                new SocialLink { Platform = "linkedin", Url = "https://www.linkedin.com/in/example" },
+                new SocialLink { Platform = "github", Url = "https://github.com/example" },
             ],
-            DateOfBirth = new DateOnly(1993, 2, 20),
+            DateOfBirth = new DateOnly(1990, 1, 1),
         };
         var profileFreelance = new Profile
         {
             Id = Id("profile:freelance"), UserId = uid, Label = "Freelance", SortOrder = 1,
             FullName = "Bas Nederveen", Headline = "Freelance CAD Automation Developer & Inventor Add-in Specialist",
-            Email = "basnederveen@gmail.com", Phone = "+31 6 36 30 30 27", Location = "Rotterdam, NL",
-            Website = "https://basautomationservices.com",
+            Email = "demo@example.com", Phone = "+31 6 12 34 56 78", Location = "Rotterdam, NL",
+            Website = "https://example.com",
             SocialLinks =
             [
                 new SocialLink { Platform = "linkedin", Url = "https://www.linkedin.com/in/bas-nederveen936638b7" },
-                new SocialLink { Platform = "website", Url = "https://basautomationservices.com" },
+                new SocialLink { Platform = "website", Url = "https://example.com" },
             ],
-            DateOfBirth = new DateOnly(1993, 2, 20),
+            DateOfBirth = new DateOnly(1990, 1, 1),
         };
 
         var blocks = new List<ContentBlock>();
@@ -115,7 +114,7 @@ public static class DevDataSeeder
             new DateOnly(2021, 1, 1), null, "Self-employed",
             "Founded and run a one-person software company building CAD automation tools; full-time since Oct 2022.",
             "Developed and published 8 Inventor add-ins on the Autodesk App Store (Copy Design, Property Editor Pro, Mate Origins, Frame Stiffener, Model Query and more).",
-            "Built Quoter, a full-stack sheet-metal unfolding & quoting platform: .NET REST API, React front-end and a native C++/OpenCASCADE geometry engine.",
+            "Built a full-stack sheet-metal unfolding & quoting platform: .NET REST API, React front-end and a native C++/OpenCASCADE geometry engine.",
             "Built WebConfigurator, browser-based parametric 3D product configurators (Three.js + WASM) that update a model live with no CAD kernel at runtime.",
             "Delivered 15+ custom client projects: Inventor & AutoCAD add-ins, Autodesk APS (Forge) cloud automation, and web configurators.",
             "Engineered a shared C# core library, Azure DevOps build/release pipelines and the company website (Next.js + PHP) with a trial-licensing system.");
@@ -164,13 +163,13 @@ public static class DevDataSeeder
             for (var i = 0; i < bullets.Length; i++) Bullet($"proj:{key}:b{i}", bullets[i], ContentOwnerType.Project, p.Id);
         }
 
-        Proj("quoter", "Quoter", "Bas Automation Services", null,
+        Proj("quoter", "Sheet-metal Quoting Platform", "Bas Automation Services", null,
             "Full-stack sheet-metal unfolding & instant-quote platform.",
             ".NET REST API + React front-end + native C++/OpenCASCADE geometry engine; TDD across C# and C++.");
         Proj("webconfig", "WebConfigurator", "Bas Automation Services", null,
             "Browser-based parametric 3D product configurators.",
             "Three.js + WASM (OCCT); GPU vertex deformation, zero CAD kernel at runtime.");
-        Proj("appstore", "Autodesk App Store add-ins", "Bas Automation Services", "https://basautomationservices.com",
+        Proj("appstore", "Autodesk App Store add-ins", "Bas Automation Services", "https://example.com",
             "8 published Inventor productivity add-ins.",
             "C# / Inventor COM API; each a full product with UI, licensing, installer and CI/CD.");
         Proj("naaykens", "Naaykens configurator", "Naaykens", null,

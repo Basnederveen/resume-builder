@@ -11,7 +11,7 @@ services:
       POSTGRES_USER: resumebuilder
       POSTGRES_PASSWORD: ${DB_PASSWORD:-ResumeDev123!}
     ports:
-      - "5433:5432"   # 5433 on host to avoid clashing with a local/Quoter Postgres on 5432
+      - "5433:5432"   # 5433 on host to avoid clashing with any local Postgres on 5432
     volumes:
       - rb-db-data:/var/lib/postgresql/data
     healthcheck:

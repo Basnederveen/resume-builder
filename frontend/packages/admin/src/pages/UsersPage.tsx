@@ -42,7 +42,6 @@ export default function UsersPage() {
                 <TableRow>
                   <TableCell>Email</TableCell>
                   <TableCell>Joined</TableCell>
-                  <TableCell align="right">Credits</TableCell>
                   <TableCell align="right">AI / mo</TableCell>
                 </TableRow>
               </TableHead>
@@ -51,12 +50,11 @@ export default function UsersPage() {
                   <TableRow key={u.id} hover>
                     <TableCell><Link component={RouterLink} to={`/users/${u.id}`}>{u.email}</Link></TableCell>
                     <TableCell>{new Date(u.createdAt).toLocaleDateString()}</TableCell>
-                    <TableCell align="right">{u.aiCreditsBalance}</TableCell>
                     <TableCell align="right">{u.aiCallsThisMonth}</TableCell>
                   </TableRow>
                 ))}
                 {data!.items.length === 0 && (
-                  <TableRow><TableCell colSpan={4}><Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>No users found.</Typography></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={3}><Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>No users found.</Typography></TableCell></TableRow>
                 )}
               </TableBody>
             </Table>

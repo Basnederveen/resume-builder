@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Rb.Core.Entities;
-using Rb.Core.Entities.Billing;
 
 namespace Rb.Data;
 
@@ -20,10 +19,6 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
     public DbSet<ResumeTemplate> Templates => Set<ResumeTemplate>();
     public DbSet<AiUsage> AiUsage => Set<AiUsage>();
 
-    // --- Billing ---
-    public DbSet<PaymentEvent> PaymentEvents => Set<PaymentEvent>();
-    public DbSet<CreditPurchase> CreditPurchases => Set<CreditPurchase>();
-
     // --- Style presets (template editor) ---
     public DbSet<StylePreset> StylePresets => Set<StylePreset>();
 
@@ -35,28 +30,6 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
             e.Property(x => x.Email).IsRequired().HasMaxLength(256);
             e.HasIndex(x => x.Email).IsUnique();
             e.Property(x => x.PasswordHash).IsRequired();
-        });
-
-        b.Entity<PaymentEvent>(e =>
-        {
-            e.HasKey(x => x.Id);
-            e.Property(x => x.ProviderPaymentId).IsRequired().HasMaxLength(128);
-            e.HasIndex(x => x.ProviderPaymentId).IsUnique(); // idempotency guard
-            e.HasIndex(x => x.UserId);
-            e.Property(x => x.EventType).IsRequired().HasMaxLength(48);
-            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(32);
-            e.Property(x => x.Amount).HasColumnType("numeric(12,2)");
-        });
-
-        b.Entity<CreditPurchase>(e =>
-        {
-            e.HasKey(x => x.Id);
-            e.HasIndex(x => x.UserId);
-            e.HasIndex(x => x.ProviderPaymentId);
-            e.Property(x => x.PackId).IsRequired().HasMaxLength(48);
-            e.Property(x => x.ProviderPaymentId).HasMaxLength(128);
-            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(32);
-            e.Property(x => x.TotalAmount).HasColumnType("numeric(12,2)");
         });
 
         ConfigureOwned<Profile>(b);

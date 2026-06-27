@@ -32,7 +32,7 @@ export default function VariantWorkspace() {
 
   const [editItem, setEditItem] = useState<VariantItemView | null>(null)
   const [override, setOverride] = useState('')
-  const [upgradeOpen, setUpgradeOpen] = useState(false)
+  const [noKeyOpen, setNoKeyOpen] = useState(false)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
 
   // AI: "tailor all" review dialog + assistant chat panel
@@ -42,8 +42,8 @@ export default function VariantWorkspace() {
   const [chatInput, setChatInput] = useState('')
   const [chatBusy, setChatBusy] = useState(false)
 
-  // If the API says payment is required, open the upgrade prompt instead of a raw error.
-  const handleAiError = (e: unknown) => { if (e instanceof ApiError && e.status === 402) setUpgradeOpen(true) }
+  // If the user hasn't set their Anthropic key, prompt for it instead of showing a raw error.
+  const handleAiError = (e: unknown) => { if (e instanceof ApiError && e.code === 'no_ai_key') setNoKeyOpen(true) }
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['variant', id] })
@@ -386,17 +386,18 @@ export default function VariantWorkspace() {
         </DialogActions>
       </Dialog>
 
-      {/* Upgrade prompt (billing gating) */}
-      <Dialog open={upgradeOpen} onClose={() => setUpgradeOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Upgrade to use AI</DialogTitle>
+      {/* AI key prompt (bring-your-own-key) */}
+      <Dialog open={noKeyOpen} onClose={() => setNoKeyOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Add your Anthropic API key</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary">
-            AI features use AI credits. Buy a credit pack to continue.
+            AI features use your own Anthropic API key. Add one in account settings to continue — it's
+            stored encrypted and only used for your requests.
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setUpgradeOpen(false)}>Not now</Button>
-          <Button variant="contained" onClick={() => navigate('/account/billing')}>Buy credits</Button>
+          <Button onClick={() => setNoKeyOpen(false)}>Not now</Button>
+          <Button variant="contained" onClick={() => navigate('/account/ai-key')}>Add API key</Button>
         </DialogActions>
       </Dialog>
 

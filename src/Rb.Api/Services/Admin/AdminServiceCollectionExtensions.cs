@@ -8,7 +8,6 @@ public static class AdminServiceCollectionExtensions
         services.AddScoped<IAdminDashboardService, AdminDashboardService>();
         services.AddScoped<IAdminUsersService, AdminUsersService>();
         services.AddScoped<IAdminTemplatesService, AdminTemplatesService>();
-        services.AddScoped<IAdminBillingService, AdminBillingService>();
         return services;
     }
 }

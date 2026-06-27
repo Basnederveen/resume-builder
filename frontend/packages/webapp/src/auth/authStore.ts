@@ -1,15 +1,15 @@
 import { create } from 'zustand'
 import { api, setToken, getToken } from '../lib/api'
 
-export interface BillingInfo {
-  creditsRemaining: number
+export interface AiInfo {
+  hasKey: boolean
 }
 
 export interface User {
   id: string
   email: string
   fullName: string
-  billing: BillingInfo
+  ai: AiInfo
 }
 
 interface AuthResponse {
@@ -67,7 +67,7 @@ export const useAuth = create<AuthState>((set) => ({
     }
   },
 
-  // Re-fetch the current user (e.g. after a payment) to pick up updated billing/credits.
+  // Re-fetch the current user (e.g. after setting an API key) to pick up updated AI status.
   refreshMe: async () => {
     if (!getToken()) return
     try {

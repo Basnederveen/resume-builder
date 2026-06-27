@@ -4,9 +4,8 @@ import PageHeader from '../../components/PageHeader'
 
 const tabs = [
   { label: 'Overview', value: 'overview', to: '/account' },
-  { label: 'Billing', value: 'billing', to: '/account/billing' },
+  { label: 'AI key', value: 'ai-key', to: '/account/ai-key' },
   { label: 'Usage', value: 'usage', to: '/account/usage' },
-  { label: 'Orders', value: 'orders', to: '/account/orders' },
   { label: 'Profile', value: 'profile', to: '/account/profile' },
 ]
 
@@ -20,7 +19,7 @@ export default function Account() {
 
   return (
     <Box>
-      <PageHeader title="Account" subtitle="Manage your billing, usage and profile." />
+      <PageHeader title="Account" subtitle="Manage your AI key, usage and profile." />
       <Tabs
         value={current}
         onChange={(_, value) => navigate(tabs.find((t) => t.value === value)!.to)}

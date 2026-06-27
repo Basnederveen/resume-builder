@@ -6,76 +6,44 @@ using Rb.Contracts.Resume;
 using Rb.Core.Ai;
 using Rb.Core.Entities;
 using Rb.Core.Resume;
+using Rb.Data.Ai.Prompts;
 
 namespace Rb.Data.Ai;
 
-/// Assembles resume context from the user's library, prompts Claude, and logs per-user usage.
-/// All reads/writes are scoped to userId for tenant isolation. Never mutates source library entities
-/// (only ResumeVariant/ResumeVariantItem rows). Bullets are reusable blocks attached via BlockLink.
-public sealed class AiResumeService(ResumeDbContext db, IClaudeClient claude, IResumeService resume) : IAiResumeService
+/// Assembles resume context from the user's library, prompts Claude with their own API key (BYOK),
+/// and logs per-user usage. All reads/writes are scoped to userId for tenant isolation. Never mutates
+/// source library entities (only ResumeVariant/ResumeVariantItem rows). Prompt wording lives in
+/// <see cref="ResumePrompts"/>; this service supplies the data. Bullets are reusable blocks attached
+/// via BlockLink.
+public sealed class AiResumeService(ResumeDbContext db, IClaudeClient claude, IResumeService resume, IUserAiKeyStore keys) : IAiResumeService
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
-    // ---------------------------------------------------------------- Feature 1: tailor a line
-    private const string LineSystem =
-        "You are an expert resume writer. Rewrite a single resume line so it is concise, " +
-        "achievement-oriented, and tailored to the target role and company. Keep it to one line. " +
-        "Preserve the facts; do not invent metrics, employers, or dates. " +
-        "Return only the rewritten line — no preamble, no surrounding quotes, no leading bullet character.";
+    // The caller's own Anthropic key, or a MissingAiKeyException the controller maps to "no_ai_key".
+    private async Task<string> RequireKeyAsync(Guid userId, CancellationToken ct) =>
+        await keys.GetKeyAsync(userId, ct) ?? throw new MissingAiKeyException();
 
+    // ---------------------------------------------------------------- Feature 1: tailor a line
     public async Task<TailorLineResponse?> TailorLineAsync(Guid userId, Guid variantId, TailorLineRequest req, CancellationToken ct = default)
     {
         var v = await LoadVariantAsync(userId, variantId, ct);
         if (v is null) return null;
+        var apiKey = await RequireKeyAsync(userId, ct);
         var profile = await FirstProfileAsync(userId, v.ProfileId, ct);
 
-        var user = new StringBuilder()
-            .AppendLine(TargetLine(v))
-            .AppendLine($"Candidate headline: {profile?.Headline ?? "(none)"}")
-            .AppendLine()
-            .AppendLine("Rewrite this resume line:")
-            .Append(req.Text);
-        if (!string.IsNullOrWhiteSpace(req.Instruction))
-            user.AppendLine().AppendLine().Append("Extra instruction: ").Append(req.Instruction);
+        var user = ResumePrompts.TailorLineUser(TargetLine(v), profile?.Headline, req.Text, req.Instruction);
 
-        var result = await claude.CompleteAsync(LineSystem, [new ClaudeMessage("user", user.ToString())], 300, ct);
+        var result = await claude.CompleteAsync(apiKey, ResumePrompts.TailorLineSystem, [new ClaudeMessage("user", user)], 300, ct);
         await LogAsync(userId, "tailor-line", result, variantId, ct);
         return new TailorLineResponse(req.Text, result.Text.Trim());
     }
 
     // ---------------------------------------------------------------- Feature 2: tailor a variant
-    private const string VariantSystem =
-        "You are an expert resume writer. You are given the resume lines currently in one variant, " +
-        "each with an id, plus the target role and company. Rewrite each line to be concise and " +
-        "tailored to the target. Preserve facts; do not invent metrics, employers, or dates. " +
-        "Return JSON matching the schema: one entry per input id, echoing the id and giving a one-line suggestion.";
-
-    private const string VariantSchema = """
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "id": { "type": "string", "format": "uuid" },
-              "suggestion": { "type": "string" }
-            },
-            "required": ["id", "suggestion"]
-          }
-        }
-      },
-      "required": ["items"]
-    }
-    """;
-
     public async Task<TailorVariantResponse?> TailorVariantAsync(Guid userId, Guid variantId, CancellationToken ct = default)
     {
         var v = await LoadVariantAsync(userId, variantId, ct);
         if (v is null) return null;
+        var apiKey = await RequireKeyAsync(userId, ct);
 
         var blocks = await db.ContentBlocks.Where(b => b.UserId == userId).ToDictionaryAsync(b => b.Id, ct);
         var links = await db.BlockLinks.Where(l => l.UserId == userId).ToDictionaryAsync(l => l.Id, ct);
@@ -89,10 +57,9 @@ public sealed class AiResumeService(ResumeDbContext db, IClaudeClient claude, IR
 
         if (lines.Count == 0) return new TailorVariantResponse([]);
 
-        var user = new StringBuilder().AppendLine(TargetLine(v)).AppendLine().AppendLine("Lines to rewrite:");
-        foreach (var l in lines) user.AppendLine($"- id={l.Item.Id} :: {l.Text}");
+        var user = ResumePrompts.TailorVariantUser(TargetLine(v), lines.Select(l => (l.Item.Id, l.Text!)));
 
-        var result = await claude.CompleteJsonAsync(VariantSystem, [new ClaudeMessage("user", user.ToString())], VariantSchema, 4096, ct);
+        var result = await claude.CompleteJsonAsync(apiKey, ResumePrompts.TailorVariantSystem, [new ClaudeMessage("user", user)], ResumePrompts.TailorVariantSchema, 4096, ct);
         await LogAsync(userId, "tailor-variant", result, variantId, ct);
 
         var parsed = SafeDeserialize<VariantTailorAi>(result.Text);
@@ -107,62 +74,26 @@ public sealed class AiResumeService(ResumeDbContext db, IClaudeClient claude, IR
     }
 
     // ---------------------------------------------------------------- Feature 3: chat
-    private const string ChatSystem =
-        "You are a resume coach helping the user improve one specific resume variant. Be concise and " +
-        "practical. Suggest concrete wording when useful. Base advice on the variant snapshot below; " +
-        "do not invent facts about the candidate.";
-
     public async Task<AiChatResponse?> ChatAsync(Guid userId, Guid variantId, AiChatRequest req, CancellationToken ct = default)
     {
         var v = await LoadVariantAsync(userId, variantId, ct);
         if (v is null) return null;
         if (req.Messages is null || req.Messages.Count == 0) return new AiChatResponse(string.Empty);
+        var apiKey = await RequireKeyAsync(userId, ct);
 
         var resolved = await resume.GetResolvedAsync(userId, variantId, ct);
-        var system = ChatSystem + "\n\n--- Current resume variant ---\n" + Snapshot(v, resolved);
+        var system = ResumePrompts.ChatSystemWithSnapshot(Snapshot(v, resolved));
 
         var msgs = req.Messages.Select(m => new ClaudeMessage(m.Role, m.Content)).ToList();
-        var result = await claude.CompleteAsync(system, msgs, 1024, ct);
+        var result = await claude.CompleteAsync(apiKey, system, msgs, 1024, ct);
         await LogAsync(userId, "chat", result, variantId, ct);
         return new AiChatResponse(result.Text.Trim());
     }
 
     // ---------------------------------------------------------------- Feature 4: create from a job
-    private const string JobSystem =
-        "You are a resume-tailoring assistant. Given a job description and the candidate's full content " +
-        "library, choose which library items to include and rewrite each included bullet/summary for " +
-        "relevance and impact. Use ONLY the candidate's real experience — never invent employers, dates, " +
-        "or metrics. Reference items by their exact id. Only set rewrittenText for Bullet and Summary " +
-        "items; leave it null for Experience/Project/Education/Skill. Return JSON matching the schema.";
-
-    private const string JobSchema = """
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "summary": { "type": ["string", "null"] },
-        "headline": { "type": ["string", "null"] },
-        "items": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "itemType": { "type": "string", "enum": ["Experience", "Project", "Education", "Skill", "Bullet", "Summary"] },
-              "itemId": { "type": "string", "format": "uuid" },
-              "include": { "type": "boolean" },
-              "rewrittenText": { "type": ["string", "null"] }
-            },
-            "required": ["itemType", "itemId", "include", "rewrittenText"]
-          }
-        }
-      },
-      "required": ["items", "summary", "headline"]
-    }
-    """;
-
     public async Task<CreateFromJobResponse> CreateVariantFromJobAsync(Guid userId, CreateFromJobRequest req, CancellationToken ct = default)
     {
+        var apiKey = await RequireKeyAsync(userId, ct);
         var experiences = await db.Experiences.Where(x => x.UserId == userId).ToListAsync(ct);
         var projects = await db.Projects.Where(x => x.UserId == userId).ToListAsync(ct);
         var education = await db.Education.Where(x => x.UserId == userId).ToListAsync(ct);
@@ -173,11 +104,9 @@ public sealed class AiResumeService(ResumeDbContext db, IClaudeClient claude, IR
 
         var summaryBlocks = blocks.Where(b => b.Type == ContentBlockType.Summary).ToList();
         var inventory = BuildInventory(experiences, projects, education, skills, blocks, links, summaryBlocks);
-        var user = new StringBuilder()
-            .AppendLine("JOB DESCRIPTION:").AppendLine(req.JobDescription).AppendLine()
-            .AppendLine("CANDIDATE LIBRARY (reference items by id):").Append(inventory);
+        var user = ResumePrompts.JobUser(req.JobDescription, inventory);
 
-        var result = await claude.CompleteJsonAsync(JobSystem, [new ClaudeMessage("user", user.ToString())], JobSchema, 8192, ct);
+        var result = await claude.CompleteJsonAsync(apiKey, ResumePrompts.JobSystem, [new ClaudeMessage("user", user)], ResumePrompts.JobSchema, 8192, ct);
         var selection = SafeDeserialize<JobSelectionAi>(result.Text);
 
         // Index the model's decisions, keeping only ids the user actually owns (drop hallucinated / cross-tenant ids).

@@ -21,11 +21,4 @@ public sealed class AdminUsersController(IAdminUsersService users) : ControllerB
         var detail = await users.GetAsync(id, ct);
         return detail is null ? NotFound() : Ok(detail);
     }
-
-    [HttpPost("{id:guid}/credits")]
-    public async Task<ActionResult<object>> AdjustCredits(Guid id, AdminAdjustCreditsRequest req, CancellationToken ct)
-    {
-        var balance = await users.AdjustCreditsAsync(id, req.Delta, ct);
-        return balance is null ? NotFound() : Ok(new { aiCreditsBalance = balance.Value });
-    }
 }

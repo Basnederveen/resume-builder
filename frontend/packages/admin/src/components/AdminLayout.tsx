@@ -5,7 +5,7 @@ import {
   ListItemIcon, ListItemText, IconButton, Divider, useTheme, useMediaQuery,
 } from '@mui/material'
 import {
-  Dashboard, People, Description, Receipt, Menu as MenuIcon, Logout,
+  Dashboard, People, Description, Menu as MenuIcon, Logout,
 } from '@mui/icons-material'
 import { useAuth } from '../contexts/AuthContext'
 
@@ -15,7 +15,6 @@ const navItems = [
   { path: '/', label: 'Dashboard', icon: <Dashboard /> },
   { path: '/users', label: 'Users', icon: <People /> },
   { path: '/templates', label: 'Templates', icon: <Description /> },
-  { path: '/billing', label: 'Billing & AI', icon: <Receipt /> },
 ]
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

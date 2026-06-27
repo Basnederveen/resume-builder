@@ -14,9 +14,8 @@ import Variants from './pages/Variants'
 import VariantWorkspace from './pages/VariantWorkspace'
 import Account from './pages/account/Account'
 import AccountOverview from './pages/account/AccountOverview'
-import AccountBilling from './pages/account/AccountBilling'
+import AccountAiKey from './pages/account/AccountAiKey'
 import AccountUsage from './pages/account/AccountUsage'
-import AccountOrders from './pages/account/AccountOrders'
 import AccountProfile from './pages/account/AccountProfile'
 import TemplateStudio from './pages/TemplateStudio'
 import PresetEditor from './pages/PresetEditor'
@@ -50,13 +49,12 @@ export default function App() {
           <Route path="/variants/:id" element={<VariantWorkspace />} />
           <Route path="/account" element={<Account />}>
             <Route index element={<AccountOverview />} />
-            <Route path="billing" element={<AccountBilling />} />
+            <Route path="ai-key" element={<AccountAiKey />} />
             <Route path="usage" element={<AccountUsage />} />
-            <Route path="orders" element={<AccountOrders />} />
             <Route path="profile" element={<AccountProfile />} />
           </Route>
-          {/* Backward-compat: the old standalone billing page is now the Account billing tab. */}
-          <Route path="/billing" element={<Navigate to="/account/billing" replace />} />
+          {/* Backward-compat: old billing/orders links now land on the account page. */}
+          <Route path="/billing" element={<Navigate to="/account" replace />} />
           <Route path="/templates" element={<TemplateStudio />} />
           <Route path="/templates/new" element={<PresetEditor />} />
           <Route path="/templates/:id" element={<PresetEditor />} />

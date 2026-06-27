@@ -1,10 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Rb.Contracts.Auth;
+using Rb.Core.Ai;
 using Rb.Core.Auth;
-using Rb.Core.Billing;
 using Rb.Core.Entities;
 using Rb.Data;
 
@@ -16,9 +15,8 @@ public sealed class AuthController(
     ResumeDbContext db,
     IPasswordHasher hasher,
     IJwtTokenService tokens,
-    IEntitlementService entitlements,
-    ICurrentUser currentUser,
-    IOptions<BillingOptions> billingOptions) : ControllerBase
+    IUserAiKeyStore aiKeys,
+    ICurrentUser currentUser) : ControllerBase
 {
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest req)
@@ -34,7 +32,6 @@ public sealed class AuthController(
         {
             Email = email,
             PasswordHash = hasher.Hash(req.Password),
-            AiCreditsBalance = billingOptions.Value.WelcomeCredits,
         };
         db.Users.Add(user);
         db.Profiles.Add(new Profile { UserId = user.Id, Label = "Default", FullName = req.FullName.Trim() });
@@ -42,7 +39,7 @@ public sealed class AuthController(
 
         return Ok(new AuthResponse(
             tokens.CreateToken(user),
-            new UserDto(user.Id, user.Email, req.FullName.Trim(), await BillingFor(user.Id))));
+            new UserDto(user.Id, user.Email, req.FullName.Trim(), await AiFor(user.Id))));
     }
 
     [HttpPost("login")]
@@ -55,7 +52,7 @@ public sealed class AuthController(
 
         return Ok(new AuthResponse(
             tokens.CreateToken(user),
-            new UserDto(user.Id, user.Email, await NameFor(user.Id), await BillingFor(user.Id))));
+            new UserDto(user.Id, user.Email, await NameFor(user.Id), await AiFor(user.Id))));
     }
 
     [Authorize]
@@ -65,14 +62,10 @@ public sealed class AuthController(
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == currentUser.UserId);
         return user is null
             ? NotFound()
-            : Ok(new UserDto(user.Id, user.Email, await NameFor(user.Id), await BillingFor(user.Id)));
+            : Ok(new UserDto(user.Id, user.Email, await NameFor(user.Id), await AiFor(user.Id)));
     }
 
-    private async Task<BillingInfo> BillingFor(Guid userId)
-    {
-        var s = await entitlements.GetStatusAsync(userId);
-        return new BillingInfo(s.CreditsRemaining);
-    }
+    private async Task<AiInfo> AiFor(Guid userId) => new(await aiKeys.HasKeyAsync(userId));
 
     // Display name = the user's first profile's name (profiles are now a library type).
     private async Task<string> NameFor(Guid userId) =>

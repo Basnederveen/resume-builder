@@ -7,10 +7,7 @@ public class User
     public string PasswordHash { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    // --- Billing ---
-    /// <summary>One-off AI credits available to spend (hot-path gating counter).</summary>
-    public int AiCreditsBalance { get; set; }
-
-    /// <summary>Provider-agnostic customer id (e.g. Mollie customer) used for recurring billing.</summary>
-    public string? PaymentCustomerId { get; set; }
+    // --- AI (bring-your-own-key) ---
+    /// <summary>The user's own Anthropic API key, encrypted at rest (Data Protection). Null = not set.</summary>
+    public string? AnthropicApiKeyEncrypted { get; set; }
 }

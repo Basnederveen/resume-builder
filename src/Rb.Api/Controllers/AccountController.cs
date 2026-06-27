@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Rb.Contracts.Auth;
+using Rb.Core.Ai;
 using Rb.Core.Auth;
 using Rb.Core.Entities;
 using Rb.Data;
@@ -14,6 +15,7 @@ namespace Rb.Api.Controllers;
 public sealed class AccountController(
     ResumeDbContext db,
     IPasswordHasher hasher,
+    IUserAiKeyStore aiKeys,
     ICurrentUser me) : ControllerBase
 {
     /// <summary>Update the display name (stored on the user's primary profile).</summary>
@@ -53,6 +55,26 @@ public sealed class AccountController(
 
         user.PasswordHash = hasher.Hash(req.NewPassword);
         await db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    /// <summary>Store the caller's own Anthropic API key (BYOK), encrypted at rest.</summary>
+    [HttpPut("ai-key")]
+    public async Task<IActionResult> SetAiKey(SetAiKeyRequest req)
+    {
+        var key = req.ApiKey?.Trim();
+        if (string.IsNullOrWhiteSpace(key) || !key.StartsWith("sk-ant-", StringComparison.Ordinal))
+            return BadRequest(new { error = "Enter a valid Anthropic API key (it starts with \"sk-ant-\")." });
+
+        await aiKeys.SetKeyAsync(me.UserId, key);
+        return NoContent();
+    }
+
+    /// <summary>Remove the caller's stored Anthropic API key.</summary>
+    [HttpDelete("ai-key")]
+    public async Task<IActionResult> ClearAiKey()
+    {
+        await aiKeys.ClearKeyAsync(me.UserId);
         return NoContent();
     }
 }

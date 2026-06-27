@@ -18,8 +18,6 @@ function StatCard({ label, value, sub }: { label: string; value: string | number
   )
 }
 
-const money = (n: number) => `€${n.toFixed(2)}`
-
 export default function DashboardPage() {
   const { data, isLoading, error } = useQuery({ queryKey: ['dashboard'], queryFn: adminApi.getDashboard })
 
@@ -39,8 +37,6 @@ export default function DashboardPage() {
         <Grid item xs={12} sm={6} md={3}><StatCard label="Templates" value={data.totalTemplates} sub={`${data.systemTemplates} system`} /></Grid>
         <Grid item xs={12} sm={6} md={3}><StatCard label="AI calls today" value={data.aiCallsToday} /></Grid>
         <Grid item xs={12} sm={6} md={3}><StatCard label="AI calls this month" value={data.aiCallsThisMonth} sub={`${data.inputTokensThisMonth.toLocaleString()} in / ${data.outputTokensThisMonth.toLocaleString()} out`} /></Grid>
-        <Grid item xs={12} sm={6} md={3}><StatCard label="Revenue this month" value={money(data.revenueThisMonth)} /></Grid>
-        <Grid item xs={12} sm={6} md={3}><StatCard label="Revenue total" value={money(data.revenueTotal)} /></Grid>
       </Grid>
 
       <Card sx={{ mt: 2 }}>
@@ -51,7 +47,6 @@ export default function DashboardPage() {
               <TableRow>
                 <TableCell>Email</TableCell>
                 <TableCell>Joined</TableCell>
-                <TableCell align="right">Credits</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -59,11 +54,10 @@ export default function DashboardPage() {
                 <TableRow key={u.id} hover>
                   <TableCell><Link component={RouterLink} to={`/users/${u.id}`}>{u.email}</Link></TableCell>
                   <TableCell>{new Date(u.createdAt).toLocaleDateString()}</TableCell>
-                  <TableCell align="right">{u.aiCreditsBalance}</TableCell>
                 </TableRow>
               ))}
               {data.recentUsers.length === 0 && (
-                <TableRow><TableCell colSpan={3}><Typography variant="body2" color="text.secondary">No users yet.</Typography></TableCell></TableRow>
+                <TableRow><TableCell colSpan={2}><Typography variant="body2" color="text.secondary">No users yet.</Typography></TableCell></TableRow>
               )}
             </TableBody>
           </Table>
