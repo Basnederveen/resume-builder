@@ -16,6 +16,13 @@ interface Props {
   html?: string
   /** Show a spinner instead of the page (e.g. while the first render is loading). */
   loading?: boolean
+  /**
+   * Optional interactive layer drawn over the sheet at the same scale as the iframe. It is placed in
+   * the same scaled footprint (logical px, `transform: scale(scale)`), so children positioned in
+   * logical px (mm × PX_PER_MM) sit pixel-exactly over the rendered blocks. Receives the current fit
+   * `scale` so it can convert screen-space drag deltas back into logical px / mm.
+   */
+  overlay?: (ctx: { scale: number; docHeight: number }) => React.ReactNode
 }
 
 /**
@@ -23,7 +30,7 @@ interface Props {
  * the available width with a small zoom control. Used by the resume editor
  * (VariantWorkspace) and Template Studio (PresetEditor).
  */
-export default function ResumePreview({ html, loading }: Props) {
+export default function ResumePreview({ html, loading, overlay }: Props) {
   const backdropRef = useRef<HTMLDivElement>(null)
   const [availWidth, setAvailWidth] = useState(A4_WIDTH)
   const [docHeight, setDocHeight] = useState(A4_MIN_HEIGHT)
@@ -73,9 +80,10 @@ export default function ResumePreview({ html, loading }: Props) {
         </Box>
       ) : (
         <Box sx={{ display: 'flex', justifyContent: 'center', p: `${PADDING}px` }}>
-          {/* Sized wrapper occupies the scaled footprint; the iframe is scaled inside it. */}
+          {/* Sized wrapper occupies the scaled footprint; the iframe (and optional overlay) is scaled inside it. */}
           <Box
             sx={{
+              position: 'relative',
               width: A4_WIDTH * scale,
               height: docHeight * scale,
               flexShrink: 0,
@@ -98,6 +106,21 @@ export default function ResumePreview({ html, loading }: Props) {
                 transformOrigin: 'top left',
               }}
             />
+            {overlay && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: A4_WIDTH,
+                  height: docHeight,
+                  transform: `scale(${scale})`,
+                  transformOrigin: 'top left',
+                }}
+              >
+                {overlay({ scale, docHeight })}
+              </div>
+            )}
           </Box>
         </Box>
       )}

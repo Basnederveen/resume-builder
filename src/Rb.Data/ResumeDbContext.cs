@@ -74,6 +74,8 @@ public class ResumeDbContext(DbContextOptions<ResumeDbContext> options) : DbCont
              .WithOne(i => i.Variant!)
              .HasForeignKey(i => i.VariantId)
              .OnDelete(DeleteBehavior.Cascade);
+            // Overlay blocks live in a single jsonb column on the variant row.
+            e.OwnsMany(x => x.CustomBlocks, c => c.ToJson());
         });
 
         b.Entity<ResumeVariantItem>(e =>

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Fluid;
 using Rb.Contracts.Resume;
+using Rb.Core.Entities;
 
 namespace Rb.Core.Resume;
 
@@ -25,7 +26,8 @@ public static class TemplateRenderer
         return o;
     }
 
-    public static string Render(string templateHtml, string css, ResolvedResume model, string? themeJson)
+    public static string Render(string templateHtml, string css, ResolvedResume model, string? themeJson,
+        IReadOnlyList<CustomBlock>? blocks = null)
     {
         if (!Parser.TryParse(templateHtml, out var template, out var error))
             throw new InvalidOperationException("Template parse error: " + error);
@@ -35,6 +37,12 @@ public static class TemplateRenderer
         var vars = ParseTheme(themeJson);
         var themeCss = BuildThemeCss(vars);
         var fontLinks = BuildFontLinks(vars);
+        // Overlay (custom blocks) is appended as a body-level sibling so the template skin and its
+        // `zoom: var(--font-scale)` never touch it. When the variant has no blocks both parts are
+        // empty and the output is byte-for-byte identical to before this feature.
+        var (overlayCss, overlayHtml) = CustomBlockRenderer.Build(blocks);
+        var styleExtra = overlayCss.Length == 0 ? "" : "\n" + overlayCss;
+        var bodyExtra = overlayHtml.Length == 0 ? "" : "\n" + overlayHtml;
 
         return $"""
             <!doctype html>
@@ -44,11 +52,11 @@ public static class TemplateRenderer
             {fontLinks}
             <style>
             {themeCss}
-            {css}
+            {css}{styleExtra}
             </style>
             </head>
             <body>
-            {body}
+            {body}{bodyExtra}
             </body>
             </html>
             """;

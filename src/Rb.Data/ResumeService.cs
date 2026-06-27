@@ -41,7 +41,7 @@ public sealed class ResumeService(ResumeDbContext db) : IResumeService
         template ??= await db.Templates.FirstOrDefaultAsync(t => t.Id == SystemTemplates.DefaultId, ct)
                      ?? SystemTemplates.Default();
 
-        return TemplateRenderer.Render(template.Html, template.Css, resolved, effectiveThemeJson);
+        return TemplateRenderer.Render(template.Html, template.Css, resolved, effectiveThemeJson, variant.CustomBlocks);
     }
 
     private Task<ResumeVariant?> LoadVariantAsync(Guid userId, Guid variantId, CancellationToken ct) =>
