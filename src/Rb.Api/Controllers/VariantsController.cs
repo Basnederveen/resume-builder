@@ -40,6 +40,7 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
             OverrideHeadline = input.OverrideHeadline,
             SortOrder = (await Owned.MaxAsync(x => (int?)x.SortOrder) ?? -1) + 1,
         };
+        ApplyBlocks(v, input.CustomBlocks);
         v.Items.AddRange(await BuildItemsFromLibrary());
         db.ResumeVariants.Add(v);
         await db.SaveChangesAsync();
@@ -107,6 +108,7 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
         v.ProfileId = input.ProfileId;
         v.ThemeJson = input.ThemeJson;
         v.OverrideHeadline = input.OverrideHeadline;
+        ApplyBlocks(v, input.CustomBlocks);
         v.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
         return Ok(ToDto(v));
@@ -188,6 +190,51 @@ public sealed class VariantsController(ResumeDbContext db, ICurrentUser me, IRes
 
     private static string Truncate(string s) => s.Length <= 80 ? s : s[..77] + "…";
 
+    // Replace the variant's overlay blocks wholesale (owned jsonb collection), clamping geometry to
+    // sane ranges. Content is also escaped/allow-listed at render time (CustomBlockRenderer); this is
+    // defense in depth so persisted data can never be wildly out of range.
+    private static void ApplyBlocks(ResumeVariant v, IReadOnlyList<CustomBlockDto>? blocks)
+    {
+        v.CustomBlocks.Clear();
+        if (blocks is null) return;
+        foreach (var b in blocks) v.CustomBlocks.Add(ToBlockEntity(b));
+    }
+
+    private static double Clamp(double v, double lo, double hi) =>
+        double.IsNaN(v) ? lo : Math.Min(hi, Math.Max(lo, v));
+
+    private static CustomBlock ToBlockEntity(CustomBlockDto d) => new()
+    {
+        Uid = d.Id == Guid.Empty ? Guid.NewGuid() : d.Id,
+        Type = d.Type is "text" or "image" or "divider" or "icon" ? d.Type : "text",
+        X = Clamp(d.X, -1000, 2000),
+        Y = Clamp(d.Y, -1000, 5000),
+        Width = Clamp(d.Width, 0, 2000),
+        Height = Clamp(d.Height, 0, 5000),
+        PageIndex = Math.Clamp(d.PageIndex, 0, 100),
+        Z = Math.Clamp(d.Z, 0, 10000),
+        Rotation = Clamp(d.Rotation, -360, 360),
+        Opacity = Clamp(d.Opacity, 0, 1),
+        Text = d.Text,
+        FontFamily = d.FontFamily,
+        FontSizePt = d.FontSizePt,
+        FontWeight = d.FontWeight,
+        Color = d.Color,
+        Align = d.Align,
+        BackgroundColor = d.BackgroundColor,
+        ImageUrl = d.ImageUrl,
+        ObjectFit = d.ObjectFit,
+        BorderRadius = d.BorderRadius,
+        Shape = d.Shape,
+        StrokeWidth = d.StrokeWidth,
+    };
+
+    private static CustomBlockDto ToBlockDto(CustomBlock b) => new(
+        b.Uid, b.Type, b.X, b.Y, b.Width, b.Height, b.PageIndex, b.Z, b.Rotation, b.Opacity,
+        b.Text, b.FontFamily, b.FontSizePt, b.FontWeight, b.Color, b.Align, b.BackgroundColor,
+        b.ImageUrl, b.ObjectFit, b.BorderRadius, b.Shape, b.StrokeWidth);
+
     private static VariantDto ToDto(ResumeVariant v) => new(
-        v.Id, v.Name, v.TargetRole, v.TargetCompany, v.TemplateId, v.StylePresetId, v.ProfileId, v.ThemeJson, v.OverrideHeadline, v.SortOrder);
+        v.Id, v.Name, v.TargetRole, v.TargetCompany, v.TemplateId, v.StylePresetId, v.ProfileId, v.ThemeJson, v.OverrideHeadline, v.SortOrder,
+        v.CustomBlocks.Select(ToBlockDto).ToList());
 }

@@ -1,5 +1,36 @@
 import { api } from './api'
 
+export type CustomBlockType = 'text' | 'image' | 'divider' | 'icon'
+
+/** A free-placed overlay block. Geometry is in millimetres, document-top-relative. */
+export interface CustomBlock {
+  id: string
+  type: CustomBlockType
+  x: number
+  y: number
+  width: number
+  height: number
+  pageIndex: number
+  z: number
+  rotation: number
+  opacity: number
+  // text
+  text?: string | null
+  fontFamily?: string | null
+  fontSizePt?: number | null
+  fontWeight?: string | null
+  color?: string | null
+  align?: string | null
+  backgroundColor?: string | null
+  // image
+  imageUrl?: string | null
+  objectFit?: string | null
+  borderRadius?: number | null
+  // divider / icon
+  shape?: string | null
+  strokeWidth?: number | null
+}
+
 export interface Variant {
   id: string
   name: string
@@ -11,6 +42,7 @@ export interface Variant {
   themeJson?: string | null
   overrideHeadline?: string | null
   sortOrder: number
+  customBlocks: CustomBlock[]
 }
 
 export interface VariantItemView {
@@ -40,6 +72,7 @@ export interface VariantInput {
   profileId?: string | null
   themeJson?: string | null
   overrideHeadline?: string | null
+  customBlocks?: CustomBlock[]
 }
 
 export interface Template {

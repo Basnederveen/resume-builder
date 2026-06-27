@@ -6,10 +6,10 @@ import {
   Divider, Drawer, IconButton, MenuItem, Paper, Stack, Switch, TextField, Tooltip, Typography,
 } from '@mui/material'
 import {
-  ArrowBack, AutoAwesome, Chat as ChatIcon, Close, Edit, ExpandMore, KeyboardArrowRight,
+  ArrowBack, AutoAwesome, Chat as ChatIcon, Close, Dashboard, Edit, ExpandMore, KeyboardArrowRight,
   PictureAsPdf, Send,
 } from '@mui/icons-material'
-import { variantsApi, templatesApi, type VariantItemView } from '../lib/variants'
+import { variantsApi, templatesApi, type CustomBlock, type VariantItemView } from '../lib/variants'
 import { aiApi, type AiChatTurn, type TailoredItem } from '../lib/ai'
 import { stylesApi } from '../lib/styles'
 import { profilesApi } from '../lib/library'
@@ -17,6 +17,9 @@ import type { Profile } from '../lib/types'
 import { getToken, ApiError } from '../lib/api'
 import { useAuth } from '../auth/authStore'
 import ResumePreview from '../components/ResumePreview'
+import BlocksOverlay from '../components/customblocks/BlocksOverlay'
+import BlockEditorPanel from '../components/customblocks/BlockEditorPanel'
+import { useBlockEditor } from '../components/customblocks/useBlockEditor'
 
 export default function VariantWorkspace() {
   const { id = '' } = useParams()
@@ -34,6 +37,7 @@ export default function VariantWorkspace() {
   const [override, setOverride] = useState('')
   const [upgradeOpen, setUpgradeOpen] = useState(false)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const [blocksMode, setBlocksMode] = useState(false)
 
   // AI: "tailor all" review dialog + assistant chat panel
   const [tailorResults, setTailorResults] = useState<TailoredItem[] | null>(null)
@@ -95,6 +99,26 @@ export default function VariantWorkspace() {
       variantsApi.updateItem(id, vars.itemId, { overrideText: vars.text }),
     onSuccess: refresh,
   })
+
+  // Custom overlay blocks: persist the whole set via the variant PUT (alongside its other fields),
+  // then refresh only the rendered HTML so the iframe reflects them (NOT the detail query — that
+  // would re-seed the editor and drop the current selection mid-edit).
+  const persistBlocks = (blocks: CustomBlock[]) => {
+    const cur = detailQ.data?.variant
+    if (!cur) return
+    variantsApi.update(id, {
+      name: cur.name, targetRole: cur.targetRole, targetCompany: cur.targetCompany,
+      templateId: cur.templateId, stylePresetId: cur.stylePresetId, profileId: cur.profileId,
+      themeJson: cur.themeJson, overrideHeadline: cur.overrideHeadline, customBlocks: blocks,
+    })
+      .then(() => qc.invalidateQueries({ queryKey: ['variant-render', id] }))
+      .catch(() => { /* transient autosave failure; next edit retries */ })
+  }
+  const blockEditor = useBlockEditor(
+    detailQ.data?.variant.customBlocks ?? [],
+    persistBlocks,
+    detailQ.data ? id : 'loading', // re-seed once when the variant finishes loading, then stay stable
+  )
 
   if (detailQ.isLoading) return <Typography color="text.secondary">Loading…</Typography>
   if (!detailQ.data) return <Typography color="error">Variant not found.</Typography>
@@ -240,6 +264,10 @@ export default function VariantWorkspace() {
           {tailorAll.isPending ? 'Tailoring…' : 'Tailor all with AI'}
         </Button>
         <Button startIcon={<ChatIcon />} onClick={() => setChatOpen(true)}>Assistant</Button>
+        <Button startIcon={<Dashboard />} variant={blocksMode ? 'contained' : 'outlined'}
+          color={blocksMode ? 'secondary' : 'primary'} onClick={() => setBlocksMode((m) => !m)}>
+          {blocksMode ? 'Done' : 'Custom blocks'}
+        </Button>
         <Button startIcon={<PictureAsPdf />} variant="contained" href={pdfHref} target="_blank" rel="noopener">
           Export PDF
         </Button>
@@ -257,8 +285,15 @@ export default function VariantWorkspace() {
           display: 'grid', gridTemplateColumns: { xs: '1fr', md: '360px 1fr' }, gap: 2,
         }}
       >
-        {/* Left: settings + section outline (single scroll) */}
+        {/* Left: settings + section outline (single scroll). In custom-blocks mode the block
+            palette/inspector takes over this column. */}
         <Box sx={{ height: '100%', overflow: 'auto', pr: 0.5, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {blocksMode ? (
+            <Paper variant="outlined" sx={{ p: 2 }}>
+              <BlockEditorPanel editor={blockEditor} />
+            </Paper>
+          ) : (
+          <>
           {/* Settings */}
           <Paper variant="outlined" sx={{ p: 2 }}>
             <Stack spacing={2}>
@@ -340,11 +375,19 @@ export default function VariantWorkspace() {
               </SectionPanel>
             )}
           </Paper>
+          </>
+          )}
         </Box>
 
-        {/* Right: live preview */}
+        {/* Right: live preview (with the custom-blocks overlay when in blocks mode) */}
         <Box sx={{ height: '100%', minWidth: 0 }}>
-          <ResumePreview html={renderQ.data} loading={!renderQ.data} />
+          <ResumePreview
+            html={renderQ.data}
+            loading={!renderQ.data}
+            overlay={blocksMode
+              ? ({ scale, docHeight }) => <BlocksOverlay editor={blockEditor} scale={scale} docHeight={docHeight} />
+              : undefined}
+          />
         </Box>
       </Box>
 

@@ -783,6 +783,97 @@ namespace Rb.Data.Migrations
                     b.Navigation("SocialLinks");
                 });
 
+            modelBuilder.Entity("Rb.Core.Entities.ResumeVariant", b =>
+                {
+                    b.OwnsMany("Rb.Core.Entities.CustomBlock", "CustomBlocks", b1 =>
+                        {
+                            b1.Property<Guid>("ResumeVariantId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("Align")
+                                .HasColumnType("text");
+
+                            b1.Property<string>("BackgroundColor")
+                                .HasColumnType("text");
+
+                            b1.Property<double?>("BorderRadius")
+                                .HasColumnType("double precision");
+
+                            b1.Property<string>("Color")
+                                .HasColumnType("text");
+
+                            b1.Property<string>("FontFamily")
+                                .HasColumnType("text");
+
+                            b1.Property<double?>("FontSizePt")
+                                .HasColumnType("double precision");
+
+                            b1.Property<string>("FontWeight")
+                                .HasColumnType("text");
+
+                            b1.Property<double>("Height")
+                                .HasColumnType("double precision");
+
+                            b1.Property<string>("ImageUrl")
+                                .HasColumnType("text");
+
+                            b1.Property<string>("ObjectFit")
+                                .HasColumnType("text");
+
+                            b1.Property<double>("Opacity")
+                                .HasColumnType("double precision");
+
+                            b1.Property<int>("PageIndex")
+                                .HasColumnType("integer");
+
+                            b1.Property<double>("Rotation")
+                                .HasColumnType("double precision");
+
+                            b1.Property<string>("Shape")
+                                .HasColumnType("text");
+
+                            b1.Property<double?>("StrokeWidth")
+                                .HasColumnType("double precision");
+
+                            b1.Property<string>("Text")
+                                .HasColumnType("text");
+
+                            b1.Property<string>("Type")
+                                .IsRequired()
+                                .HasColumnType("text");
+
+                            b1.Property<Guid>("Uid")
+                                .HasColumnType("uuid");
+
+                            b1.Property<double>("Width")
+                                .HasColumnType("double precision");
+
+                            b1.Property<double>("X")
+                                .HasColumnType("double precision");
+
+                            b1.Property<double>("Y")
+                                .HasColumnType("double precision");
+
+                            b1.Property<int>("Z")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("ResumeVariantId", "Id");
+
+                            b1.ToTable("ResumeVariants");
+
+                            b1.ToJson("CustomBlocks");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ResumeVariantId");
+                        });
+
+                    b.Navigation("CustomBlocks");
+                });
+
             modelBuilder.Entity("Rb.Core.Entities.ResumeVariantItem", b =>
                 {
                     b.HasOne("Rb.Core.Entities.ResumeVariant", "Variant")
